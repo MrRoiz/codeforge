@@ -22,9 +22,10 @@ doesn't care about your excuses.
 
 ## Pick your problem
 
-50+ curated exercises, from FizzBuzz to Minimum Window Substring. They cover the
+70+ curated exercises, from FizzBuzz to Minimum Window Substring. They cover the
 patterns that keep coming back: two pointers, sliding windows, intervals, graphs,
-dynamic programming, and design problems like LRU Cache.
+dynamic programming, and design problems like LRU Cache. There are practical ones
+too, like a rate limiter, a promise pool or a spreadsheet with formulas.
 
 Press `/` to filter by name or pattern, or take a **Random challenge**. Read the
 statement, peek at the hints, even open the full list of test cases. Nothing is
