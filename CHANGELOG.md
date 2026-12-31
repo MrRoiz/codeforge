@@ -1,3 +1,10 @@
+# [2.5.0](https://github.com/MrRoiz/codeforge/compare/v2.4.0...v2.5.0) (2026-12-31)
+
+
+### Features
+
+* **tui:** ask for confirmation in a modal ([b25ecb3](https://github.com/MrRoiz/codeforge/commit/b25ecb3e9e8ba9ae0786232eb2985be71ac30d48))
+
 # [2.4.0](https://github.com/MrRoiz/codeforge/compare/v2.3.1...v2.4.0) (2026-12-31)
 
 
