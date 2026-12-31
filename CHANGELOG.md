@@ -1,3 +1,10 @@
+## [2.3.1](https://github.com/MrRoiz/codeforge/compare/v2.3.0...v2.3.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **results:** make the message for a pass stand out ([5eefcbd](https://github.com/MrRoiz/codeforge/commit/5eefcbd2f9f6c27f2ae57c7b99695fe5ccfa27d1))
+
 # [2.3.0](https://github.com/MrRoiz/codeforge/compare/v2.2.0...v2.3.0) (2026-12-31)
 
 
