@@ -106,6 +106,7 @@ src/
     testReporter.ts  collects node:test results into the JSON the TUI reads
     state/           progress + notes persistence (state.json)
     clockDigits/     the large clock digits
+    growthCurve/     the Big-O curve on the results screen
   app/               TUI screens (Ink + React)
     hooks/           action hooks (exercise flow, config) and the frame size
     store/           Jotai atoms (screen, config, session, progress)

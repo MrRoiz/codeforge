@@ -7,6 +7,7 @@ import {
   DIMENSION_SEPARATOR,
   formatBigO,
   powerOfN,
+  productDegree,
   superscript,
 } from './index.js';
 
@@ -279,6 +280,26 @@ test('multi-variable labels rank just below the same-degree single variable', ()
     'n·m is worse than n log n',
   );
   assert.ok((complexityRank(N_M) ?? 0) < (complexityRank(QUADRATIC) ?? 0), 'n·m is better than n²');
+});
+
+test('the degree of a product adds up every dimension', () => {
+  assert.equal(productDegree(LINEAR), 1);
+  assert.equal(productDegree(QUADRATIC), 2);
+  assert.equal(productDegree(N_M), 2);
+  assert.equal(productDegree(N_SQUARED_M), 3);
+});
+
+test('labels that are not a product have no degree', () => {
+  for (const label of [
+    CONSTANT,
+    LOGARITHMIC,
+    LINEARITHMIC,
+    UNKNOWN,
+    DANGLING_PRODUCT,
+    'nonsense',
+  ]) {
+    assert.equal(productDegree(label), null, label);
+  }
 });
 
 test('unknown labels still rank as unordered', () => {

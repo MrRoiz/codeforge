@@ -12,6 +12,7 @@ import {
   startedAtAtom,
 } from '@app/store';
 import { Clock } from '@components/Clock';
+import { GrowthCurve } from '@components/GrowthCurve';
 import { KeyBar, type KeyHint } from '@components/keys';
 import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
 import { ScrollView } from '@components/ScrollView';
@@ -66,7 +67,7 @@ function useRunClock(): RunClock | null {
   return null;
 }
 
-/** What the run says about the solution, besides its test cases. */
+/** The headline facts of a run: how many tries it took and the solution's Big-O. */
 function useRunFacts(): FactRow[] {
   const complexity = useAtomValue(complexityAtom);
   const attempts = useAtomValue(sessionAttemptsAtom);
@@ -78,26 +79,33 @@ function useRunFacts(): FactRow[] {
   }
   if (complexity) {
     const suffix = newBest.complexity ? ', new best' : '';
-    rows.push(
-      { label: 'complexity', value: `${complexity.label}${suffix}`, color: 'magenta' },
-      { label: 'confidence', value: complexity.confidence },
-      { label: 'why', value: complexity.detail },
-    );
+    rows.push({ label: 'complexity', value: `${complexity.label}${suffix}`, color: 'magenta' });
   }
   return rows;
 }
 
 function RunPanel({ clock, facts }: { clock: RunClock | null; facts: FactRow[] }) {
+  const complexity = useAtomValue(complexityAtom);
+
   return (
     <Box flexDirection="column" rowGap={1}>
       {clock ? <Clock {...clock} /> : <Text dimColor>Untimed run</Text>}
       <Facts rows={facts} />
+      {complexity ? (
+        <Box flexDirection="column">
+          <GrowthCurve label={complexity.label} />
+          <Text dimColor>{complexity.confidence} confidence</Text>
+          <Prose dimColor>{complexity.detail}</Prose>
+        </Box>
+      ) : null}
     </Box>
   );
 }
 
 /** The panel in one line, for terminals too narrow for it. */
 function RunSummaryLine({ clock, facts }: { clock: RunClock | null; facts: FactRow[] }) {
+  const complexity = useAtomValue(complexityAtom);
+
   return (
     <Box columnGap={3} flexWrap="wrap" flexShrink={0}>
       {clock ? (
@@ -116,6 +124,11 @@ function RunSummaryLine({ clock, facts }: { clock: RunClock | null; facts: FactR
           <Text color={color}>{value}</Text>
         </Text>
       ))}
+      {complexity ? (
+        <Text dimColor>
+          {complexity.confidence} confidence, {complexity.detail}
+        </Text>
+      ) : null}
     </Box>
   );
 }

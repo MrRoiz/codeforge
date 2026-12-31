@@ -51,8 +51,9 @@ it again, and enjoy the green.
 ## Then find out if it's any good
 
 Two solutions can both pass while one of them falls over at scale. After every run
-codeforge reads your code and estimates its Big-O, with a confidence level and the
-reason behind it. It's a heuristic, not a proof, and it says so when it can't tell.
+codeforge reads your code and estimates its Big-O, with a confidence level, the
+reason behind it and a curve of how the work grows. It's a heuristic, not a proof,
+and it says so when it can't tell.
 
 ![Two passing solutions: nested loops at O(n²) and a sliding window at O(n)](https://raw.githubusercontent.com/MrRoiz/codeforge/main/docs/complexity.png)
 

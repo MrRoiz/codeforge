@@ -93,18 +93,14 @@ const COMPLEXITY_RANK: Record<string, number> = {
 const PRODUCT_TERM = /^([a-z])(.*)$/;
 
 /**
- * Rank a multi-variable product like `O(n·m)` by its total degree, placed just
- * better than the single-variable label of the same degree (`O(n·m)` < `O(n²)`).
- * Returns null for anything that isn't a product of dimension symbols.
+ * Total degree of a product of dimension symbols: `O(n)` → 1, `O(n·m)` → 2,
+ * `O(n²·m)` → 3. Returns null for anything else, like `O(n log n)`.
  */
-function multiVarRank(label: string): number | null {
+export function productDegree(label: string): number | null {
   if (!label.startsWith(BIG_O_PREFIX) || !label.endsWith(BIG_O_SUFFIX)) {
     return null;
   }
   const inner = label.slice(BIG_O_PREFIX.length, -BIG_O_SUFFIX.length);
-  if (!inner.includes(DIMENSION_SEPARATOR)) {
-    return null;
-  }
   let degree = 0;
   for (const term of inner.split(DIMENSION_SEPARATOR)) {
     const match = PRODUCT_TERM.exec(term);
@@ -122,7 +118,17 @@ function multiVarRank(label: string): number | null {
     }
     degree += exponent;
   }
-  if (degree < 2) {
+  return degree;
+}
+
+/**
+ * Rank a multi-variable product like `O(n·m)` by its total degree, placed just
+ * better than the single-variable label of the same degree (`O(n·m)` < `O(n²)`).
+ * Returns null for anything that isn't a product of several dimension symbols.
+ */
+function multiVarRank(label: string): number | null {
+  const degree = label.includes(DIMENSION_SEPARATOR) ? productDegree(label) : null;
+  if (degree === null) {
     return null;
   }
   // single-var anchors: O(n)=2, O(n²)=4, O(n³)=5, ... O(nᵈ)=d+2 for d>=2
