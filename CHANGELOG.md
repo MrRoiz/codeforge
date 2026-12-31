@@ -1,3 +1,16 @@
+# [2.6.0](https://github.com/MrRoiz/codeforge/compare/v2.5.0...v2.6.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* **exercises:** reject wrong solutions the tests let through ([6754cae](https://github.com/MrRoiz/codeforge/commit/6754cae6e7e7b5fd15641525df86b8caeb5c864e))
+* **tests:** fail a case that waits forever ([12b5093](https://github.com/MrRoiz/codeforge/commit/12b50939120a50192e547c9b64edd4c3e9dce894))
+
+
+### Features
+
+* **exercises:** add 17 exercises, seven of them hard ([69d481a](https://github.com/MrRoiz/codeforge/commit/69d481ab63f6a2abce557405cdfa3b2fa9f17b14))
+
 # [2.5.0](https://github.com/MrRoiz/codeforge/compare/v2.4.0...v2.5.0) (2026-12-31)
 
 
