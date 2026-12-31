@@ -35,10 +35,20 @@ export function DifficultyLabel({ difficulty }: { difficulty: Difficulty }) {
  * A wrapped sentence or paragraph. Ink keeps the space it wraps at, which can
  * push the next line one column to the right, so drop it from every line.
  */
-export function Prose({ children, dimColor }: { children: string; dimColor?: boolean }) {
+export function Prose({
+  children,
+  color,
+  dimColor,
+}: {
+  children: string;
+  color?: string;
+  dimColor?: boolean;
+}) {
   return (
     <Transform transform={(line) => line.replace(LEADING_SPACE, '$1')}>
-      <Text dimColor={dimColor}>{children}</Text>
+      <Text color={color} dimColor={dimColor}>
+        {children}
+      </Text>
     </Transform>
   );
 }

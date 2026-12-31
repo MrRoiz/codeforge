@@ -162,6 +162,15 @@ function Verdict({ result }: { result: TestRunResult }) {
   );
 }
 
+/** The reward for a pass: a filled block, so it stands out in every terminal theme. */
+function Celebration({ message }: { message: string }) {
+  return (
+    <Box marginTop={1} alignSelf="flex-start" paddingX={1} backgroundColor="green">
+      <Prose color="black">{message}</Prose>
+    </Box>
+  );
+}
+
 function CaseList({ exercise, result }: { exercise: Exercise; result: TestRunResult }) {
   if (result.rawError) {
     return <Text wrap="wrap">{result.rawError}</Text>;
@@ -221,11 +230,7 @@ export function ResultsView() {
       <Box flexDirection="column" flexShrink={0}>
         <Verdict result={result} />
         {hasAside ? null : <RunSummaryLine clock={clock} facts={facts} />}
-        {result.passed ? (
-          <Box marginTop={1}>
-            <Prose>{quote}</Prose>
-          </Box>
-        ) : null}
+        {result.passed ? <Celebration message={quote} /> : null}
       </Box>
 
       <Box marginTop={1} flexDirection="column" flexGrow={1} flexShrink={1} minHeight={0}>
