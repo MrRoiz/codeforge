@@ -5,6 +5,9 @@ import os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+// How long one case may wait for a promise that never settles before it fails.
+const CASE_TIMEOUT_MS = 3000;
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 /** The two sides of a failed equality assertion, formatted for display. */
@@ -90,7 +93,13 @@ export function runTests(rootDir: string): Promise<TestRunResult> {
 
     const child = spawn(
       process.execPath,
-      ['--test', `--test-reporter=${reporter}`, '--test-reporter-destination=stdout', testFile],
+      [
+        '--test',
+        `--test-timeout=${CASE_TIMEOUT_MS}`,
+        `--test-reporter=${reporter}`,
+        '--test-reporter-destination=stdout',
+        testFile,
+      ],
       {
         cwd: rootDir,
         stdio: ['ignore', 'ignore', 'pipe'],
