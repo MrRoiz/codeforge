@@ -1,3 +1,15 @@
+# [2.2.0](https://github.com/MrRoiz/codeforge/compare/v2.1.1...v2.2.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* **docs:** rewrite the README with new images ([67951b3](https://github.com/MrRoiz/codeforge/commit/67951b303d6c46333ca022437e2a41bc32c9e2c7))
+
+
+### Features
+
+* **tui:** redesign every screen around a shared layout ([ae954f0](https://github.com/MrRoiz/codeforge/commit/ae954f001b3ddfea38b2979a0429f8e044e93edf))
+
 ## [2.1.1](https://github.com/MrRoiz/codeforge/compare/v2.1.0...v2.1.1) (2026-11-24)
 
 
