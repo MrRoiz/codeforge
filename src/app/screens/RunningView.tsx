@@ -1,165 +1,113 @@
 import { useElapsed } from '@app/hooks/useElapsed';
+import { useFrameSize } from '@app/hooks/useFrameSize';
 import { exerciseAtom, type RunPhase, runPhaseAtom, startedAtAtom } from '@app/store';
-import { DifficultyBadge, formatDuration } from '@components/ui';
+import { Clock } from '@components/Clock';
+import { ExerciseMeta } from '@components/exercise';
+import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
+import { formatDuration, Prose } from '@components/ui';
+import type { Exercise } from '@exercises/types';
 import { Box, Text } from 'ink';
 import { useAtomValue } from 'jotai';
 import { useEffect, useState } from 'react';
 
-const FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+const SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+const SPINNER_FRAME_MS = 80;
 
 // The stages of a run, in the order `useExerciseActions.run` performs them.
 const STEPS: { phase: RunPhase; label: string }[] = [
-  { phase: 'preparing', label: 'preparing the exercise files' },
-  { phase: 'testing', label: 'running the hidden test suite' },
-  { phase: 'analyzing', label: 'estimating your solution complexity' },
+  { phase: 'preparing', label: 'prepare the files' },
+  { phase: 'testing', label: 'run the test suite' },
+  { phase: 'analyzing', label: 'estimate the complexity' },
 ];
 
-const TIPS = [
-  'the test file is regenerated on every run, so the tests cannot be "fixed".',
-  'press o to solve it in your editor of choice. codeforge only checks the output.',
-  'a passing timed run records your best time and complexity.',
-  'hints live behind h, and the graded cases behind c.',
-  'press x on an exercise to clear just its stats.',
-];
+const TIMED_CAPTION = 'this run counts';
+const UNTIMED_NOTICE = 'Untimed run. Press s on the exercise to start the clock.';
 
-type StepState = 'done' | 'active' | 'pending';
+function Spinner() {
+  const [frame, setFrame] = useState(0);
 
-function stepState(index: number, activeIndex: number): StepState {
-  if (index < activeIndex) {
-    return 'done';
-  }
-  if (index === activeIndex) {
-    return 'active';
-  }
-  return 'pending';
+  useEffect(() => {
+    const id = setInterval(
+      () => setFrame((f) => (f + 1) % SPINNER_FRAMES.length),
+      SPINNER_FRAME_MS,
+    );
+    return () => clearInterval(id);
+  }, []);
+
+  return <Text color="cyan">{SPINNER_FRAMES[frame]}</Text>;
 }
 
-function stepGlyph(state: StepState, frame: number): string {
-  if (state === 'done') {
-    return '✓';
+function Step({ label, position }: { label: string; position: 'done' | 'active' | 'pending' }) {
+  if (position === 'active') {
+    return (
+      <Text>
+        <Spinner /> {label}
+      </Text>
+    );
   }
-  if (state === 'active') {
-    return FRAMES[frame % FRAMES.length];
-  }
-  return '○';
+  return (
+    <Text dimColor>
+      {position === 'done' ? <Text color="green">✓</Text> : ' '} {label}
+    </Text>
+  );
 }
 
-function stepColor(state: StepState): string | undefined {
-  if (state === 'done') {
-    return 'greenBright';
-  }
-  if (state === 'active') {
-    return 'cyanBright';
-  }
-  return undefined;
-}
-
-function labelColor(state: StepState): string | undefined {
-  if (state === 'done') {
-    return 'greenBright';
-  }
-  if (state === 'active') {
-    return 'whiteBright';
-  }
-  return undefined;
+function runTitle({ tests }: Exercise): string {
+  return tests.fileBody ? 'Running the tests' : `Running ${tests.cases.length} tests`;
 }
 
 export function RunningView() {
   const exercise = useAtomValue(exerciseAtom);
   const startedAt = useAtomValue(startedAtAtom);
   const phase = useAtomValue(runPhaseAtom);
-
-  const [frame, setFrame] = useState(0);
-  const [tipIndex, setTipIndex] = useState(0);
-  const [runStartedAt] = useState(() => Date.now());
-
-  const elapsed = useElapsed(startedAt ?? runStartedAt);
-  const timed = startedAt !== null;
-
-  useEffect(() => {
-    const id = setInterval(() => setFrame((f) => f + 1), 80);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    const id = setInterval(() => setTipIndex((i) => (i + 1) % TIPS.length), 4500);
-    return () => clearInterval(id);
-  }, []);
+  const { hasAside } = useFrameSize();
+  const elapsedMs = useElapsed(startedAt);
 
   if (!exercise) {
     return null;
   }
 
-  const found = STEPS.findIndex((step) => step.phase === phase);
-  const activeIndex = found === -1 ? 0 : found;
-  const cases = exercise.tests.fileBody
-    ? 'custom validator'
-    : `${exercise.tests.cases.length} test cases`;
+  const isTimed = startedAt !== null;
+  const activeIndex = STEPS.findIndex((step) => step.phase === phase);
+
+  const stepPosition = (index: number) => {
+    if (index === activeIndex) {
+      return 'active';
+    }
+    return index < activeIndex ? 'done' : 'pending';
+  };
 
   return (
-    <Box
-      flexDirection="column"
-      flexGrow={1}
-      flexShrink={1}
-      minHeight={0}
-      paddingLeft={2}
-      paddingRight={2}
-    >
-      <Box
-        borderStyle="double"
-        borderColor="cyan"
-        paddingX={2}
-        paddingY={1}
-        flexDirection="column"
-        flexShrink={0}
-      >
-        <Box>
-          <Text color="cyanBright" bold>
-            ⚒ FORGING{' '}
-          </Text>
-          <Text bold color="whiteBright">
-            {exercise.name.toUpperCase()}
-          </Text>
-        </Box>
-        <Box marginTop={1}>
-          <DifficultyBadge difficulty={exercise.difficulty} />
-          <Text dimColor>
-            {'  '}
-            {exercise.type} · {exercise.time} · {cases}
-          </Text>
-        </Box>
-      </Box>
-
-      <Box marginTop={2} flexDirection="column" flexShrink={0}>
-        {STEPS.map((step, i) => {
-          const state = stepState(i, activeIndex);
-          return (
-            <Box key={step.phase}>
-              <Text color={stepColor(state)} dimColor={state === 'pending'}>
-                {stepGlyph(state, frame)}{' '}
-              </Text>
-              <Text color={labelColor(state)} dimColor={state === 'pending'}>
-                {step.label}
-              </Text>
-            </Box>
-          );
-        })}
-      </Box>
-
-      <Box marginTop={1} flexShrink={0}>
-        {timed ? (
-          <Text color="cyanBright">⏱ {formatDuration(elapsed)} on the clock. This run counts.</Text>
+    <ScreenFrame
+      header={<Breadcrumbs path={['Train', exercise.name]} />}
+      aside={
+        isTimed ? (
+          <Clock timeMs={elapsedMs} caption={TIMED_CAPTION} color="cyan" />
         ) : (
-          <Text dimColor>untimed run. Press s on the exercise to start the clock.</Text>
-        )}
+          <Prose dimColor>{UNTIMED_NOTICE}</Prose>
+        )
+      }
+    >
+      <ExerciseMeta exercise={exercise} />
+
+      <Box marginTop={1} flexDirection="column" flexShrink={0}>
+        <Text bold>{runTitle(exercise)}</Text>
+        <Box marginTop={1} flexDirection="column">
+          {STEPS.map((step, i) => (
+            <Step key={step.phase} label={step.label} position={stepPosition(i)} />
+          ))}
+        </Box>
       </Box>
 
-      <Box marginTop={2} flexShrink={0}>
-        <Text dimColor wrap="wrap">
-          <Text color="magentaBright">tip </Text>
-          {TIPS[tipIndex]}
-        </Text>
-      </Box>
-    </Box>
+      {hasAside ? null : (
+        <Box marginTop={1} flexShrink={0}>
+          <Prose dimColor>
+            {isTimed
+              ? `${formatDuration(elapsedMs)} on the clock, ${TIMED_CAPTION}`
+              : UNTIMED_NOTICE}
+          </Prose>
+        </Box>
+      )}
+    </ScreenFrame>
   );
 }

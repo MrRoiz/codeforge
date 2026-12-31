@@ -31,8 +31,8 @@ runs `pnpm lint` then `pnpm test`. Run lint, typecheck, and test before finishin
 - Generated suites import the solution as `./exercise.ts` and run via Node's **native type
   stripping**, so they must stay erasable (no `enum`, `namespace`, or constructor parameter
   properties). The runner relies on `tsup`'s `removeNodeProtocol: false` to keep `node:test` intact.
-- Only `src/utils/state`, `src/utils/complexity`, and `src/utils/cli` have unit tests. There is no
-  test suite for the TUI or for individual exercises.
+- Only `src/utils/state`, `src/utils/complexity`, `src/utils/cli`, and `src/utils/clockDigits` have
+  unit tests. There is no test suite for the TUI or for individual exercises.
 - Unit-tested utils live in their own folder with source and test side by side —
   `src/utils/<name>/index.ts` + `src/utils/<name>/index.test.ts` (the `complexity`/`state` pattern),
   imported elsewhere as `@utils/<name>`. Do not use sibling `foo.ts` + `foo.test.ts`.
@@ -45,6 +45,10 @@ runs `pnpm lint` then `pnpm test`. Run lint, typecheck, and test before finishin
 - `src/index.tsx` — Ink/React TUI entry + bin. `src/lib.ts` — programmatic API (exports exercises,
   generate, runTests, state, complexity).
 - `src/app/` — screens, action hooks, Jotai atoms. `src/components/` — shared Ink UI.
+- Every screen draws itself in `ScreenFrame` (header, content, optional side panel, key bar). The
+  panel is hidden on narrow terminals (`useFrameSize`), so repeat anything essential in the content.
+- Use only the terminal theme's colors: cyan for keys and selection, green solved/passed, yellow
+  medium or needs an answer, red failed/hard, magenta complexity, dim labels.
 - `src/exercises/` — one file per exercise + barrel `index.ts`. `types.ts` defines `Exercise`.
 - `src/utils/generate.ts` renders `exercise.ts` and the test file. It **never overwrites an existing
   `exercise.ts`** (protects user work) but **always regenerates `exercise.test.ts`**.

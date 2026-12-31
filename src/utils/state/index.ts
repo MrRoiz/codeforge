@@ -1,8 +1,7 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { type Confidence, complexityRank } from '@utils/complexity';
-import { codeforgeHome } from '@utils/config';
+import { codeforgeHome, homeRelative } from '@utils/config';
 
 /** Estimated time complexity of a solution, as a small persisted snapshot. */
 export interface ComplexityInfo {
@@ -196,9 +195,7 @@ export function backupsDir(): string {
 
 /** The backups folder as shown in the UI, shortened to `~` under the home dir. */
 export function backupsDirLabel(): string {
-  const dir = backupsDir();
-  const home = os.homedir();
-  return dir.startsWith(`${home}${path.sep}`) ? `~${dir.slice(home.length)}` : dir;
+  return homeRelative(backupsDir());
 }
 
 /** Filesystem-safe timestamp for a backup folder name (ISO, no `:`/`.`). */

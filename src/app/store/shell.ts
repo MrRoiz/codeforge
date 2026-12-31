@@ -1,13 +1,14 @@
+import type { UpdateInfo } from '@utils/updates';
 import { atom } from 'jotai';
 
-/** App-level error, rendered by the banner under the logo. */
+/** App-level error, rendered by the banner under the header. */
 export const errorAtom = atom<string | null>(null);
 
-/** A one-line note shown on the main menu (e.g. after saving settings). */
+/** A one-line note shown on the home screen (e.g. after saving settings). */
 export const statusAtom = atom<string | undefined>(undefined);
 
 /** True while a screen is capturing text (settings, search) — gates global keys. */
 export const searchActiveAtom = atom(false);
 
-/** True while the main menu asks for confirmation before resetting everything. */
-export const resetConfirmAtom = atom(false);
+/** The newer published version, once the startup check finds one. */
+export const updateInfoAtom = atom<UpdateInfo | null>(null);

@@ -1,73 +1,62 @@
 import { Box, Text, useInput } from 'ink';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export interface SelectItem<T> {
   /** stable identity for React list keys */
   key: string;
   label: string;
   value: T;
-  hint?: string;
-  /** optional fixed-width marker rendered before the label, e.g. a solved tick */
-  leading?: string;
-  leadingColor?: string;
-  disabled?: boolean;
+  /** drawn before the label, e.g. a solved tick */
+  leading?: ReactNode;
+  /** drawn after the label, e.g. a hint or extra columns */
+  trailing?: ReactNode;
 }
 
-const SELECTED_MARKER = '❯';
-const SELECTED_COLOR = 'cyanBright';
-
-function findEnabledIndex<T>(items: SelectItem<T>[], from: number, delta: number): number {
-  let index = from;
-  let remaining = items.length;
-  while (remaining > 0) {
-    index = (index + delta + items.length) % items.length;
-    if (!items[index].disabled) {
-      break;
-    }
-    remaining--;
-  }
-  return index;
-}
+export const SELECTED_MARKER = '❯';
+const SELECTED_COLOR = 'cyan';
+export const MARKER_COLUMNS = 2;
 
 interface SelectProps<T> {
   items: SelectItem<T>[];
   onSelect: (value: T) => void;
   onHighlight?: (value: T) => void;
-  isActive?: boolean;
-  /** cap the number of rendered rows; the window follows the selection */
-  maxVisible?: number;
+  /** a text input has the letters, so only the arrows and enter act here */
+  isTyping?: boolean;
+  /** cap the height; the window follows the selection */
+  maxRows?: number;
+  /** a fixed label width, so `trailing` lines up; the label fills the row by default */
+  labelColumns?: number;
 }
 
 export function Select<T>({
   items,
   onSelect,
   onHighlight,
-  isActive = true,
-  maxVisible,
+  isTyping = false,
+  maxRows = Number.POSITIVE_INFINITY,
+  labelColumns,
 }: SelectProps<T>) {
   const [index, setIndex] = useState(0);
   const [offset, setOffset] = useState(0);
   const lastInput = useRef<string | null>(null);
 
-  const windowed = maxVisible !== undefined && items.length > maxVisible;
-  const maxOffset = windowed ? items.length - maxVisible : 0;
+  // a windowed list gives its last row to the "more" counters
+  const isWindowed = items.length > maxRows;
+  const visibleCount = isWindowed ? Math.max(1, maxRows - 1) : items.length;
+  const maxOffset = items.length - visibleCount;
 
   // Slide the window only when the selection leaves it, keeping it sticky.
   useLayoutEffect(() => {
-    if (!windowed) {
-      setOffset(0);
-      return;
-    }
     setOffset((prev) => {
       let next = prev;
       if (index < prev) {
         next = index;
-      } else if (index >= prev + maxVisible) {
-        next = index - maxVisible + 1;
+      } else if (index >= prev + visibleCount) {
+        next = index - visibleCount + 1;
       }
       return Math.max(0, Math.min(maxOffset, next));
     });
-  }, [index, maxOffset, maxVisible, windowed]);
+  }, [index, maxOffset, visibleCount]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only re-notify when the selection moves
   useEffect(() => {
@@ -77,65 +66,73 @@ export function Select<T>({
     }
   }, [index, items]);
 
-  useInput(
-    (input, key) => {
-      const prev = lastInput.current;
-      lastInput.current = input;
+  const moveBy = (delta: number) => setIndex((i) => (i + delta + items.length) % items.length);
 
-      if (items.length === 0) {
-        return;
-      }
+  const handleLetter = (input: string, previousInput: string | null) => {
+    if (input === 'k') {
+      moveBy(-1);
+    } else if (input === 'j') {
+      moveBy(1);
+    } else if (input === 'G') {
+      setIndex(items.length - 1);
+    } else if (input === 'g' && previousInput === 'g') {
+      setIndex(0);
+      lastInput.current = null;
+    }
+  };
 
-      if (key.upArrow || input === 'k') {
-        setIndex((i) => findEnabledIndex(items, i, -1));
-      } else if (key.downArrow || input === 'j') {
-        setIndex((i) => findEnabledIndex(items, i, 1));
-      } else if (input === 'G') {
-        // stepping back from the first item wraps to the last enabled one
-        setIndex(findEnabledIndex(items, 0, -1));
-      } else if (input === 'g' && prev === 'g') {
-        // stepping forward from the last item wraps to the first enabled one
-        setIndex(findEnabledIndex(items, items.length - 1, 1));
-        lastInput.current = null;
-      } else if (key.return) {
-        const item = items[index];
-        if (item && !item.disabled) {
-          onSelect(item.value);
-        }
-      }
-    },
-    { isActive },
-  );
+  useInput((input, key) => {
+    const previousInput = lastInput.current;
+    lastInput.current = input;
 
-  const start = windowed ? offset : 0;
-  const visible = windowed ? items.slice(start, start + maxVisible) : items;
-  const hiddenAbove = start;
-  const hiddenBelow = items.length - (start + visible.length);
+    if (items.length === 0) {
+      return;
+    }
+
+    if (key.upArrow) {
+      moveBy(-1);
+    } else if (key.downArrow) {
+      moveBy(1);
+    } else if (key.return) {
+      onSelect(items[index].value);
+    } else if (!isTyping) {
+      handleLetter(input, previousInput);
+    }
+  });
+
+  const visible = items.slice(offset, offset + visibleCount);
+  const hiddenBelow = items.length - (offset + visible.length);
 
   return (
-    <Box flexDirection="column">
-      {hiddenAbove > 0 ? <Text dimColor>{`  ↑ ${hiddenAbove} more`}</Text> : null}
+    <Box flexDirection="column" flexShrink={0}>
       {visible.map((item, i) => {
-        const active = start + i === index;
-        const dim = item.disabled;
+        const isSelected = offset + i === index;
         return (
           <Box key={item.key}>
-            <Text color={active ? SELECTED_COLOR : undefined} dimColor={dim}>
-              {active ? `${SELECTED_MARKER} ` : '  '}
-            </Text>
-            {item.leading ? (
-              <Text color={item.leadingColor} dimColor={dim}>
-                {item.leading}
+            <Box width={MARKER_COLUMNS} flexShrink={0}>
+              <Text color={SELECTED_COLOR}>{isSelected ? SELECTED_MARKER : ' '}</Text>
+            </Box>
+            {item.leading}
+            <Box width={labelColumns} flexGrow={labelColumns === undefined ? 1 : 0}>
+              <Text
+                bold={isSelected}
+                color={isSelected ? SELECTED_COLOR : undefined}
+                wrap="truncate-end"
+              >
+                {item.label}
               </Text>
-            ) : null}
-            <Text color={active ? SELECTED_COLOR : undefined} dimColor={dim}>
-              {item.label}
-            </Text>
-            {item.hint ? <Text dimColor> {item.hint}</Text> : null}
+            </Box>
+            {item.trailing}
           </Box>
         );
       })}
-      {hiddenBelow > 0 ? <Text dimColor>{`  ↓ ${hiddenBelow} more`}</Text> : null}
+
+      {isWindowed ? (
+        <Box marginLeft={MARKER_COLUMNS} columnGap={3}>
+          {offset > 0 ? <Text dimColor>↑ {offset} more</Text> : null}
+          {hiddenBelow > 0 ? <Text dimColor>↓ {hiddenBelow} more</Text> : null}
+        </Box>
+      ) : null}
     </Box>
   );
 }

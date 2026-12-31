@@ -1,15 +1,32 @@
 import { Box, Text, useInput } from 'ink';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 interface Props {
   value: string;
   onChange: (value: string) => void;
-  onSubmit: (value: string) => void;
+  onSubmit?: (value: string) => void;
   onCancel?: () => void;
   isActive?: boolean;
   placeholder?: string;
   /** caps both what is rendered and what can be entered */
   maxLength?: number;
+}
+
+/** Underlines a text input, so an empty one still looks like a field. */
+export function Field({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      flexShrink={0}
+      borderStyle="single"
+      borderColor="gray"
+      borderDimColor
+      borderTop={false}
+      borderLeft={false}
+      borderRight={false}
+    >
+      {children}
+    </Box>
+  );
 }
 
 export function TextInput({
@@ -34,7 +51,7 @@ export function TextInput({
   useInput(
     (input, key) => {
       if (key.return) {
-        onSubmit(shown);
+        onSubmit?.(shown);
         return;
       }
       if (key.escape) {

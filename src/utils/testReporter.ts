@@ -1,5 +1,9 @@
 import fs from 'node:fs';
-import type { TestCaseResult, TestRunResult } from './runTests';
+import { inspect, isDeepStrictEqual } from 'node:util';
+import type { TestCaseResult, TestComparison, TestRunResult } from './runTests';
+
+// Assertions whose `expected` and `actual` are the two values being compared.
+const EQUALITY_OPERATORS = new Set(['strictEqual', 'deepStrictEqual']);
 
 interface ReporterEvent {
   type: string;
@@ -20,6 +24,22 @@ function errorMessage(error: unknown): string | null {
     return String((error as { message: unknown }).message);
   }
   return String(error);
+}
+
+/** A value as JSON, or as Node prints it when JSON would lose something (NaN, undefined…). */
+function describeValue(value: unknown): string {
+  const json = JSON.stringify(value);
+  const isFaithful = json !== undefined && isDeepStrictEqual(JSON.parse(json), value);
+  return isFaithful ? json : inspect(value, { depth: null, breakLength: Number.POSITIVE_INFINITY });
+}
+
+/** The compared values behind a failure; node:test wraps the assertion as `cause`. */
+function equalityComparison(error: unknown): TestComparison | undefined {
+  const cause = (error as { cause?: Record<string, unknown> } | undefined)?.cause;
+  if (!cause || !EQUALITY_OPERATORS.has(String(cause.operator))) {
+    return undefined;
+  }
+  return { expected: describeValue(cause.expected), actual: describeValue(cause.actual) };
 }
 
 /**
@@ -62,6 +82,7 @@ export default async function* reporter(source: AsyncIterable<ReporterEvent>) {
       name: name ?? 'unknown',
       passed: event.type === 'test:pass',
       failureMessages: message ? [message] : [],
+      comparison: equalityComparison(details?.error),
     });
   }
 

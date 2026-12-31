@@ -3,6 +3,8 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 
 interface Props {
   children: ReactNode;
+  /** false while something else, like a text input, owns the keyboard */
+  isActive?: boolean;
 }
 
 /**
@@ -11,7 +13,7 @@ interface Props {
  * Up/Down, j/k, PageUp/PageDown, Home/End (g/G) and space/b are handled, and a
  * scrollbar is shown when there is more content than fits.
  */
-export function ScrollView({ children }: Props) {
+export function ScrollView({ children, isActive = true }: Props) {
   const viewportRef = useRef<DOMElement>(null);
   const contentRef = useRef<DOMElement>(null);
   const [viewportHeight, setViewportHeight] = useState(0);
@@ -44,24 +46,27 @@ export function ScrollView({ children }: Props) {
 
   const scrollTo = (next: number) => setOffset(Math.max(0, Math.min(maxOffset, next)));
 
-  useInput((input, key) => {
-    if (maxOffset === 0) {
-      return;
-    }
-    if (key.upArrow || input === 'k') {
-      scrollTo(clamped - 1);
-    } else if (key.downArrow || input === 'j') {
-      scrollTo(clamped + 1);
-    } else if (key.pageUp || input === 'b') {
-      scrollTo(clamped - viewportHeight);
-    } else if (key.pageDown || input === ' ') {
-      scrollTo(clamped + viewportHeight);
-    } else if (key.home || input === 'g') {
-      scrollTo(0);
-    } else if (key.end || input === 'G') {
-      scrollTo(maxOffset);
-    }
-  });
+  useInput(
+    (input, key) => {
+      if (maxOffset === 0) {
+        return;
+      }
+      if (key.upArrow || input === 'k') {
+        scrollTo(clamped - 1);
+      } else if (key.downArrow || input === 'j') {
+        scrollTo(clamped + 1);
+      } else if (key.pageUp || input === 'b') {
+        scrollTo(clamped - viewportHeight);
+      } else if (key.pageDown || input === ' ') {
+        scrollTo(clamped + viewportHeight);
+      } else if (key.home || input === 'g') {
+        scrollTo(0);
+      } else if (key.end || input === 'G') {
+        scrollTo(maxOffset);
+      }
+    },
+    { isActive },
+  );
 
   const scrollable = maxOffset > 0 && viewportHeight > 0;
   const thumbSize = scrollable
@@ -91,9 +96,8 @@ export function ScrollView({ children }: Props) {
       <Box flexDirection="column" flexShrink={0} marginLeft={1} width={1} height={viewportHeight}>
         {scrollable ? (
           <>
-            <Text dimColor>{rows(thumbStart, '│')}</Text>
-            <Text color="cyanBright">{rows(thumbSize, '█')}</Text>
-            <Text dimColor>{rows(Math.max(0, viewportHeight - thumbStart - thumbSize), '│')}</Text>
+            <Text>{rows(thumbStart, ' ')}</Text>
+            <Text color="gray">{rows(thumbSize, '┃')}</Text>
           </>
         ) : null}
       </Box>

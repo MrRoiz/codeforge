@@ -1,45 +1,93 @@
-import { useTerminalSize } from '@app/hooks/useTerminalSize';
-import type { Exercise } from '@exercises/types';
-import { type ExerciseStat, MAX_NOTE_LENGTH, type SolveAttempt } from '@utils/state';
-import { Box, Text } from 'ink';
-import type { ReactNode } from 'react';
+import type { Difficulty } from '@exercises/types';
+import { MAX_NOTE_LENGTH } from '@utils/state';
+import { Box, Text, Transform } from 'ink';
 
-const DIFFICULTY_COLORS: Record<Exercise['difficulty'], string> = {
-  easy: 'greenBright',
-  medium: 'yellowBright',
-  hard: 'redBright',
+const DIFFICULTY_COLORS: Record<Difficulty, string> = {
+  easy: 'green',
+  medium: 'yellow',
+  hard: 'red',
 };
 
-const DIFFICULTY_LABELS: Record<Exercise['difficulty'], string> = {
-  easy: 'EASY',
-  medium: 'MED',
-  hard: 'HARD',
+const DIFFICULTY_NAMES: Record<Difficulty, string> = {
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
 };
 
-export function difficultyColor(d: Exercise['difficulty']): string {
-  return DIFFICULTY_COLORS[d];
+const FACT_LABEL_COLUMNS = 13;
+
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching the ANSI escape sequence
+const LEADING_SPACE = /^((?:\u001b\[[0-9;]*m)*) /;
+
+export function difficultyColor(difficulty: Difficulty): string {
+  return DIFFICULTY_COLORS[difficulty];
 }
 
-/** A `█░` bar showing how much of `total` is `done`, `width` cells wide. */
-export function progressBar({
+export function difficultyName(difficulty: Difficulty): string {
+  return DIFFICULTY_NAMES[difficulty];
+}
+
+export function DifficultyLabel({ difficulty }: { difficulty: Difficulty }) {
+  return <Text color={difficultyColor(difficulty)}>{difficultyName(difficulty)}</Text>;
+}
+
+/**
+ * A wrapped sentence or paragraph. Ink keeps the space it wraps at, which can
+ * push the next line one column to the right, so drop it from every line.
+ */
+export function Prose({ children, dimColor }: { children: string; dimColor?: boolean }) {
+  return (
+    <Transform transform={(line) => line.replace(LEADING_SPACE, '$1')}>
+      <Text dimColor={dimColor}>{children}</Text>
+    </Transform>
+  );
+}
+
+/** A slim line showing how much of `total` is `done`, `columns` cells wide. */
+export function ProgressBar({
   done,
   total,
-  width,
+  columns,
+  color,
+  restColor = 'gray',
 }: {
   done: number;
   total: number;
-  width: number;
-}): string {
-  const filled = total === 0 ? 0 : Math.round((done / total) * width);
-  return '█'.repeat(filled) + '░'.repeat(width - filled);
+  columns: number;
+  color: string;
+  restColor?: string;
+}) {
+  const filled = total === 0 ? 0 : Math.round((done / total) * columns);
+
+  return (
+    <Text>
+      <Text color={color}>{'━'.repeat(filled)}</Text>
+      <Text color={restColor}>{'━'.repeat(columns - filled)}</Text>
+    </Text>
+  );
 }
 
-export function DifficultyBadge({ difficulty }: { difficulty: Exercise['difficulty'] }) {
-  const label = DIFFICULTY_LABELS[difficulty];
+export interface FactRow {
+  label: string;
+  value: string;
+  color?: string;
+}
+
+/** Aligned label and value rows. */
+export function Facts({ rows }: { rows: FactRow[] }) {
   return (
-    <Text backgroundColor={difficultyColor(difficulty)} color="black">
-      {` ${label} `}
-    </Text>
+    <Box flexDirection="column" flexShrink={0}>
+      {rows.map(({ label, value, color }) => (
+        <Box key={label}>
+          <Box width={FACT_LABEL_COLUMNS} flexShrink={0}>
+            <Text dimColor>{label}</Text>
+          </Box>
+          <Text color={color} wrap="wrap">
+            {value}
+          </Text>
+        </Box>
+      ))}
+    </Box>
   );
 }
 
@@ -89,159 +137,4 @@ export function formatDateTime(iso: string): string {
 export function truncateNote(note: string): string {
   const flat = note.replace(/\s+/g, ' ').trim();
   return flat.length > MAX_NOTE_LENGTH ? `${flat.slice(0, MAX_NOTE_LENGTH).trimEnd()}…` : flat;
-}
-
-/** Join the recorded parts of a solve snapshot, or a dash when none are. */
-function joinSolveParts(parts: (string | undefined)[]): string {
-  const recorded = parts.filter((part) => part !== undefined);
-  return recorded.length > 0 ? recorded.join(' · ') : '—';
-}
-
-function solveTime(attempt: SolveAttempt): string | undefined {
-  return attempt.timeMs == null ? undefined : formatDuration(attempt.timeMs);
-}
-
-/** One solve snapshot: its time and complexity (whichever are recorded). */
-function describeSolve(attempt: SolveAttempt): string {
-  return joinSolveParts([solveTime(attempt), attempt.complexity?.label]);
-}
-
-/** Complexity-first view of a solve snapshot, for the "best complexity" column. */
-function describeComplexity(attempt: SolveAttempt): string {
-  return joinSolveParts([attempt.complexity?.label, solveTime(attempt)]);
-}
-
-interface StatColumn {
-  header: string;
-  value: string;
-}
-
-/** One column per stat we keep for an exercise. */
-function statColumns(stat: ExerciseStat): StatColumn[] {
-  const withDate = (text: string, iso: string) => `${text} · ${formatDateTime(iso)}`;
-  return [
-    { header: 'attempts', value: String(stat.attempts) },
-    { header: 'solves', value: String(stat.solves) },
-    {
-      header: 'last attempt',
-      value: stat.lastAttempt ? formatDateTime(stat.lastAttempt) : '—',
-    },
-    {
-      header: 'last solve',
-      value: stat.lastSolve ? withDate(describeSolve(stat.lastSolve), stat.lastSolve.at) : '—',
-    },
-    {
-      header: 'best time',
-      value: stat.bestTimeAttempt
-        ? withDate(describeSolve(stat.bestTimeAttempt), stat.bestTimeAttempt.at)
-        : '—',
-    },
-    {
-      header: 'best complexity',
-      value: stat.bestComplexityAttempt
-        ? withDate(describeComplexity(stat.bestComplexityAttempt), stat.bestComplexityAttempt.at)
-        : '—',
-    },
-  ];
-}
-
-/** The stat columns as flex children — for a `space-between` row. */
-export function StatColumns({ stat }: { stat?: ExerciseStat }) {
-  if (!stat || stat.attempts === 0) {
-    return null;
-  }
-  return (
-    <>
-      {statColumns(stat).map((c) => (
-        <Box key={c.header} flexDirection="column" alignItems="center">
-          <Text dimColor>{c.header}</Text>
-          <Text>{c.value}</Text>
-        </Box>
-      ))}
-    </>
-  );
-}
-
-/** A standalone stats row spanning the full width. */
-export function Stats({ stat }: { stat?: ExerciseStat }) {
-  if (!stat || stat.attempts === 0) {
-    return (
-      <Box width="100%" justifyContent="center">
-        <Text dimColor>not attempted yet</Text>
-      </Box>
-    );
-  }
-  return (
-    <Box width="100%" justifyContent="space-between">
-      <StatColumns stat={stat} />
-    </Box>
-  );
-}
-
-export function KeyHints({ hints }: { hints: [string, string][] }) {
-  return (
-    <Box>
-      {hints.map(([key, label], i) => (
-        <Text key={key} dimColor>
-          {i > 0 ? '   ' : ''}
-          <Text color="cyanBright">{key}</Text> {label}
-        </Text>
-      ))}
-    </Box>
-  );
-}
-
-/** A warning box asking the user to confirm a destructive action. */
-export function ConfirmPrompt({
-  title,
-  description,
-  hints,
-}: {
-  title: string;
-  description: string;
-  hints: [string, string][];
-}) {
-  return (
-    <Box
-      marginTop={1}
-      flexDirection="column"
-      borderStyle="double"
-      borderColor="yellowBright"
-      paddingX={1}
-      flexShrink={0}
-    >
-      <Text bold color="yellowBright">
-        ⚠ {title}
-      </Text>
-      <Text dimColor>{description}</Text>
-      <Box marginTop={1}>
-        <KeyHints hints={hints} />
-      </Box>
-    </Box>
-  );
-}
-
-/**
- * A fixed-width column centered on screen, for the menu-style screens. Content
- * inside is left-aligned; the width shrinks to fit narrow terminals.
- */
-export function CenteredColumn({
-  maxWidth = 78,
-  minWidth = 40,
-  children,
-}: {
-  maxWidth?: number;
-  minWidth?: number;
-  children: ReactNode;
-}) {
-  const { columns } = useTerminalSize();
-  const width = Math.min(maxWidth, Math.max(minWidth, columns - 4));
-
-  return (
-    <Box flexDirection="column" alignItems="center" width="100%" paddingX={2} paddingY={1}>
-      <Box flexDirection="column" width={width}>
-        {children}
-      </Box>
-    </Box>
-  );
 }

@@ -7,10 +7,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/** The two sides of a failed equality assertion, formatted for display. */
+export interface TestComparison {
+  expected: string;
+  actual: string;
+}
+
 export interface TestCaseResult {
   name: string;
   passed: boolean;
   failureMessages: string[];
+  /** set when the case failed on an equality assertion */
+  comparison?: TestComparison;
 }
 
 export interface TestRunResult {

@@ -1,9 +1,12 @@
-import { ScrollView } from '@components/ScrollView';
+import { KeyLabel } from '@components/keys';
 import {
-  DifficultyBadge,
+  DifficultyLabel,
+  type FactRow,
+  Facts,
   formatDate,
+  formatDateTime,
   formatDuration,
-  StatColumns,
+  Prose,
   truncateNote,
 } from '@components/ui';
 import type { Exercise } from '@exercises/types';
@@ -12,257 +15,249 @@ import type { ExerciseStat } from '@utils/state';
 import { Box, Text } from 'ink';
 import type { ReactNode } from 'react';
 
-function MultiLine({ label, value, color }: { label: string; value: string; color?: string }) {
-  const text = value
-    .split('\n')
-    .map((line, i) => (i === 0 ? `${label}${line}` : `${' '.repeat(label.length)}${line}`))
-    .join('\n');
+// About eight lines of the side panel.
+const PREVIEW_DESCRIPTION_LENGTH = 220;
+const HINT_NUMBER_COLUMNS = 3;
+const SECTION_INDENT_COLUMNS = 2;
+
+/** One line with the exercise's difficulty, technique and expected time. */
+export function ExerciseMeta({ exercise }: { exercise: Exercise }) {
   return (
-    <Box flexDirection="column">
-      <Text color={color}>{text}</Text>
+    <Box columnGap={2} flexShrink={0}>
+      <DifficultyLabel difficulty={exercise.difficulty} />
+      <Text dimColor>{exercise.type}</Text>
+      <Text dimColor>{exercise.time}</Text>
     </Box>
   );
 }
 
-/** A titled, indented block inside the scrollable exercise body. */
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** What we have recorded for an exercise, for the side panel. */
+export function ExerciseFacts({ exercise, stat }: { exercise: Exercise; stat?: ExerciseStat }) {
+  const bestTimeMs = stat?.bestTimeAttempt?.timeMs;
+  const bestComplexity = stat?.bestComplexityAttempt?.complexity?.label;
+
+  const rows: FactRow[] = [{ label: 'attempts', value: String(stat?.attempts || 'none yet') }];
+  if (stat?.solves) {
+    rows.push({ label: 'solves', value: String(stat.solves) });
+  }
+  if (bestTimeMs != null) {
+    rows.push({ label: 'best time', value: formatDuration(bestTimeMs) });
+  }
+  if (bestComplexity) {
+    rows.push({ label: 'best Big-O', value: bestComplexity, color: 'magenta' });
+  }
+  if (stat?.lastAttempt) {
+    rows.push({ label: 'last run', value: formatDateTime(stat.lastAttempt) });
+  }
+  rows.push({ label: 'added', value: formatDate(exercise.createdAt) });
+
+  return <Facts rows={rows} />;
+}
+
+function clipDescription(description: string): string {
+  if (description.length <= PREVIEW_DESCRIPTION_LENGTH) {
+    return description;
+  }
+  return `${description.slice(0, PREVIEW_DESCRIPTION_LENGTH).trimEnd()}…`;
+}
+
+/** The side panel of the exercise list: a preview of the highlighted exercise. */
+export function ExercisePreview({ exercise, stat }: { exercise: Exercise; stat?: ExerciseStat }) {
+  return (
+    <>
+      <Box flexDirection="column" flexShrink={0}>
+        <Text bold>{exercise.name}</Text>
+        <Text>
+          <DifficultyLabel difficulty={exercise.difficulty} />
+          <Text dimColor>
+            {'  '}
+            {exercise.type}
+          </Text>
+        </Text>
+      </Box>
+
+      {/* the description gives up rows first when the panel is short */}
+      <Box marginTop={1} flexShrink={1} minHeight={0} overflowY="hidden" flexDirection="column">
+        <Box flexShrink={0}>
+          <Prose>{clipDescription(exercise.description)}</Prose>
+        </Box>
+      </Box>
+
+      <Box marginTop={1} flexShrink={0}>
+        <ExerciseFacts exercise={exercise} stat={stat} />
+      </Box>
+
+      {stat?.note ? (
+        <Box marginTop={1} flexDirection="column" flexShrink={0}>
+          <Text dimColor>note</Text>
+          <Prose>{truncateNote(stat.note)}</Prose>
+        </Box>
+      ) : null}
+    </>
+  );
+}
+
+function Rule() {
+  return (
+    <Box
+      flexGrow={1}
+      height={1}
+      borderStyle="single"
+      borderColor="gray"
+      borderDimColor
+      borderBottom={false}
+      borderLeft={false}
+      borderRight={false}
+    />
+  );
+}
+
+/**
+ * A titled block of the statement; `toggleKey` is the key that hides it. The rule
+ * and the indent set it apart, since not every terminal theme shows bold text.
+ */
+function Section({
+  title,
+  toggleKey,
+  children,
+}: {
+  title: string;
+  toggleKey?: string;
+  children: ReactNode;
+}) {
   return (
     <Box marginTop={1} flexDirection="column">
-      <Text color="yellowBright" bold>
-        {title}
-      </Text>
-      <Box flexDirection="column" marginLeft={1}>
+      <Box columnGap={2}>
+        <Text bold>{title}</Text>
+        {toggleKey ? <KeyLabel hint={[toggleKey, 'hide']} /> : null}
+        <Rule />
+      </Box>
+      <Box flexDirection="column" marginLeft={SECTION_INDENT_COLUMNS}>
         {children}
       </Box>
     </Box>
   );
 }
 
-/** The bordered title bar: exercise metadata, recorded stats and the user's note. */
-export function ExerciseHeader({ exercise, stat }: { exercise: Exercise; stat?: ExerciseStat }) {
-  const note = stat?.note;
-  const headerInfo = (
-    <Box flexDirection="column">
-      <Box>
-        <Text bold color="whiteBright">
-          {exercise.name}
-        </Text>
-        <Text> </Text>
-        <DifficultyBadge difficulty={exercise.difficulty} />
-      </Box>
-      <Text dimColor>
-        {exercise.type} · {exercise.time}
-      </Text>
-      <Text dimColor>added: {formatDate(exercise.createdAt)}</Text>
-      {note ? (
-        <Text wrap="wrap">
-          <Text dimColor>note: </Text>
-          <Text color="magentaBright">{truncateNote(note)}</Text>
-        </Text>
-      ) : null}
-    </Box>
-  );
+function Example({ example }: { example: Exercise['examples'][number] }) {
+  const input = formatExample(example.input);
+  const output = formatExample(example.output);
+  const isMultiLine = input.includes('\n') || output.includes('\n');
 
   return (
-    <Box
-      borderStyle="double"
-      borderColor="cyan"
-      paddingX={1}
-      flexDirection="column"
-      flexShrink={0}
-      marginBottom={1}
-    >
-      {stat?.attempts ? (
-        <Box width="100%" alignItems="center">
-          {headerInfo}
-          <Box flexGrow={1} justifyContent="space-evenly">
-            <StatColumns stat={stat} />
-          </Box>
-        </Box>
-      ) : (
-        <Box
-          position="relative"
-          width="100%"
-          minHeight={4}
-          justifyContent="center"
-          alignItems="center"
-        >
-          <Box position="absolute" left={0} top={0}>
-            {headerInfo}
-          </Box>
-          <Text dimColor>not attempted yet</Text>
-        </Box>
-      )}
+    <Box flexDirection="column">
+      <Text wrap="wrap">
+        {input}
+        <Text dimColor>{isMultiLine ? '\n→ ' : '  →  '}</Text>
+        <Text bold color="green">
+          {output}
+        </Text>
+      </Text>
+      {example.explanation ? <Prose dimColor>{example.explanation}</Prose> : null}
     </Box>
   );
 }
 
-/** The revealed test cases, or a note when a custom validator grades them. */
 function TestCaseList({ exercise }: { exercise: Exercise }) {
   if (exercise.tests.fileBody) {
-    return (
-      <Text dimColor>
-        This exercise is graded by a custom validator that accepts any correct answer.
-      </Text>
-    );
+    return <Text dimColor>Graded by a custom validator that accepts any correct answer.</Text>;
   }
+
   return (
     <>
-      {exercise.tests.cases.map((t, i) => (
-        <Text key={JSON.stringify(t.input)} wrap="wrap">
-          <Text dimColor>{`${i + 1}. `}</Text>
-          <Text color="greenBright">{JSON.stringify(t.input)}</Text>
-          <Text dimColor> → </Text>
-          <Text color="cyanBright">{JSON.stringify(t.expected)}</Text>
-          {t.sorted ? <Text dimColor> (order-insensitive)</Text> : null}
+      {exercise.tests.cases.map((testCase, i) => (
+        <Text key={JSON.stringify(testCase.input)} wrap="wrap">
+          <Text dimColor>{`${i + 1}  `}</Text>
+          {JSON.stringify(testCase.input)}
+          <Text dimColor>{'  →  '}</Text>
+          {JSON.stringify(testCase.expected)}
+          {testCase.sorted ? <Text dimColor> in any order</Text> : null}
         </Text>
       ))}
     </>
   );
 }
 
+function HintList({ hints }: { hints: string[] }) {
+  return (
+    <>
+      {hints.map((hint, i) => (
+        <Box key={hint}>
+          <Box width={HINT_NUMBER_COLUMNS} flexShrink={0}>
+            <Text color="magenta">{i + 1}</Text>
+          </Box>
+          <Prose>{hint}</Prose>
+        </Box>
+      ))}
+    </>
+  );
+}
+
+function testCasesLabel(exercise: Exercise): string {
+  return exercise.tests.fileBody ? 'test cases' : `${exercise.tests.cases.length} test cases`;
+}
+
 /**
- * The scrollable problem statement: description, examples, test cases,
- * constraints and hints. Purely presentational — the container owns the
- * `c`/`h` reveal state so its key hints can reflect it.
+ * The problem statement. Purely presentational: the container owns the reveal
+ * state of the `h`/`c` sections. A revealed section goes right under the
+ * description, so it shows up without scrolling.
  */
 export function ExerciseDetails({
   exercise,
   showTests,
   showHints,
+  solutionPath,
 }: {
   exercise: Exercise;
   showTests: boolean;
   showHints: boolean;
-}) {
-  const testTitle = showTests
-    ? 'TEST CASES'
-    : `TEST CASES (${exercise.tests.cases.length}) — press c to reveal`;
-
-  return (
-    <ScrollView>
-      <Box flexDirection="column">
-        <Text wrap="wrap">{exercise.description}</Text>
-      </Box>
-
-      <Section title="EXAMPLES">
-        {exercise.examples.map((ex, i) => (
-          <Box key={JSON.stringify(ex.input)} flexDirection="column">
-            {i > 0 ? (
-              <Box
-                borderStyle="single"
-                borderColor="gray"
-                borderTop
-                borderBottom={false}
-                borderLeft={false}
-                borderRight={false}
-                marginTop={1}
-                marginBottom={1}
-              />
-            ) : null}
-            <Box flexDirection="row" alignItems="flex-start">
-              <Box flexDirection="column" flexGrow={1} flexBasis={0} flexShrink={1} marginRight={2}>
-                <MultiLine label="Input:  " value={formatExample(ex.input)} color="greenBright" />
-              </Box>
-              <Box flexDirection="column" flexGrow={1} flexBasis={0} flexShrink={1}>
-                <MultiLine label="Output: " value={formatExample(ex.output)} color="greenBright" />
-              </Box>
-            </Box>
-            {ex.explanation ? <MultiLine label="Note:   " value={ex.explanation} /> : null}
-          </Box>
-        ))}
-      </Section>
-
-      <Section title={testTitle}>{showTests ? <TestCaseList exercise={exercise} /> : null}</Section>
-
-      <Section title="CONSTRAINTS">
-        {exercise.constraints.map((c) => (
-          <Text key={c} dimColor>
-            • {c}
-          </Text>
-        ))}
-      </Section>
-
-      <Section title={showHints ? 'HINTS' : 'HINTS (hidden — press h)'}>
-        {showHints
-          ? exercise.hints.map((h, i) => (
-              <Text key={h} color="magentaBright">
-                {i + 1}. {h}
-              </Text>
-            ))
-          : null}
-      </Section>
-    </ScrollView>
-  );
-}
-
-function clockStatus(running: boolean, finished: boolean, elapsed: number) {
-  if (running) {
-    return <Text color="cyanBright">⏱ elapsed → {formatDuration(elapsed)}</Text>;
-  }
-  if (finished) {
-    return <Text color="greenBright">✓ solved in {formatDuration(elapsed)}</Text>;
-  }
-  return <Text color="yellowBright">Files ready — the clock is not running.</Text>;
-}
-
-/** The bottom status box: the clock, the file paths and the dirty-file notice. */
-export function ExerciseStatus({
-  started,
-  running,
-  finished,
-  elapsed,
-  exerciseFile,
-  testFile,
-  hasContent,
-}: {
-  started: boolean;
-  running: boolean;
-  finished: boolean;
-  elapsed: number;
-  exerciseFile: string;
-  testFile: string;
-  hasContent: boolean;
+  /** where the user's solution is, once its file exists */
+  solutionPath?: string;
 }) {
   return (
-    <Box
-      marginTop={1}
-      flexDirection="column"
-      borderStyle="round"
-      borderColor={started ? 'gray' : 'yellowBright'}
-      paddingX={1}
-      flexShrink={0}
-    >
-      {started ? (
-        <>
-          {clockStatus(running, finished, elapsed)}
-          <Text dimColor>
-            Solve it in your editor of choice — codeforge only checks the output.
-          </Text>
-          <Text color="cyanBright">solution → {exerciseFile}</Text>
-          <Text dimColor>tests → {testFile} (auto-generated)</Text>
-        </>
-      ) : (
-        <>
-          <Text color="yellowBright">Not started yet. Press s to create the exercise files.</Text>
-          <Text dimColor>will create → {exerciseFile}</Text>
-        </>
-      )}
-      {!running && hasContent ? (
-        <Box
-          marginTop={1}
-          borderStyle="round"
-          borderColor="magentaBright"
-          paddingX={1}
-          flexDirection="column"
-        >
-          <Text color="magentaBright">
-            ⚠ exercise.ts already has content. Keep working on it with{' '}
-            <Text color="cyanBright">o</Text> — but the clock won't start on its own. Press{' '}
-            <Text color="cyanBright">s</Text> to start it manually; only a timed run counts as a
-            solve.
-          </Text>
+    <Box flexDirection="column">
+      <Prose>{exercise.description}</Prose>
+
+      {showHints ? (
+        <Section title="Hints" toggleKey="h">
+          <HintList hints={exercise.hints} />
+        </Section>
+      ) : null}
+      {showTests ? (
+        <Section title="Test cases" toggleKey="c">
+          <TestCaseList exercise={exercise} />
+        </Section>
+      ) : null}
+
+      <Section title="Examples">
+        <Box flexDirection="column" rowGap={1}>
+          {exercise.examples.map((example) => (
+            <Example key={example.input} example={example} />
+          ))}
         </Box>
+      </Section>
+
+      <Section title="Constraints">
+        {exercise.constraints.map((constraint) => (
+          <Text key={constraint} wrap="wrap">
+            {constraint}
+          </Text>
+        ))}
+      </Section>
+
+      {showHints && showTests ? null : (
+        <Box marginTop={1} columnGap={4}>
+          {showHints ? null : <KeyLabel hint={['h', `${exercise.hints.length} hints`]} />}
+          {showTests ? null : <KeyLabel hint={['c', testCasesLabel(exercise)]} />}
+        </Box>
+      )}
+
+      {solutionPath ? (
+        <Section title="Your solution">
+          <Text dimColor wrap="wrap">
+            {solutionPath}
+          </Text>
+        </Section>
       ) : null}
     </Box>
   );

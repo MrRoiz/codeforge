@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import { configAtom, errorAtom, statusAtom } from '@app/store';
-import { type Config, saveConfig } from '@utils/config';
+import { type Config, homeRelative, saveConfig } from '@utils/config';
 import { useAtom, useSetAtom } from 'jotai';
 
 /** Persists config changes and mirrors the outcome into the app-level atoms. */
@@ -15,7 +15,7 @@ export function useConfigActions() {
       const next: Config = { ...config, exercisesDir: dir };
       saveConfig(next);
       setConfig(next);
-      setStatus(`Exercises will be created in ${dir}`);
+      setStatus(`Exercises will be created in ${homeRelative(dir)}`);
       setError(null);
     } catch (err) {
       setError(`Could not use that directory: ${String(err)}`);

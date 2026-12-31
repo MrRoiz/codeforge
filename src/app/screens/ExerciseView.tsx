@@ -1,5 +1,6 @@
 import { useElapsed } from '@app/hooks/useElapsed';
 import { useExerciseActions } from '@app/hooks/useExerciseActions';
+import { useFrameSize } from '@app/hooks/useFrameSize';
 import {
   appStateAtom,
   confirmAtom,
@@ -12,44 +13,71 @@ import {
   startedAtAtom,
   startedAtom,
 } from '@app/store';
-import { ExerciseDetails, ExerciseHeader, ExerciseStatus } from '@components/exercise';
-import { TextInput } from '@components/TextInput';
-import { ConfirmPrompt, KeyHints } from '@components/ui';
-import { backupsDirLabel, MAX_NOTE_LENGTH } from '@utils/state';
-import { Box, Text, useInput } from 'ink';
+import {
+  type ClockReading,
+  type ClockStatus,
+  ExercisePanel,
+  ExerciseSummaryLine,
+} from '@components/ExercisePanel';
+import { ExerciseDetails, ExerciseMeta } from '@components/exercise';
+import { ConfirmPrompt, KeyBar, type KeyHint } from '@components/keys';
+import { NoteEditor } from '@components/NoteEditor';
+import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
+import { ScrollView } from '@components/ScrollView';
+import { homeRelative } from '@utils/config';
+import { backupsDirLabel } from '@utils/state';
+import { Box, useInput } from 'ink';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useState } from 'react';
+
+const START: KeyHint = ['s', 'start'];
+const RESET_AND_START: KeyHint = ['s', 'reset and start'];
+const RUN_TESTS: KeyHint = ['t', 'run tests'];
+const OPEN_EDITOR: KeyHint = ['o', 'open editor'];
+const RESTART_CLOCK: KeyHint = ['r', 'restart clock'];
+const NOTE: KeyHint = ['n', 'note'];
+const BACK: KeyHint = ['esc', 'back'];
+
+// The first key is the natural next step for where the clock stands.
+const KEYS: Record<ClockStatus, KeyHint[]> = {
+  idle: [START, OPEN_EDITOR, RUN_TESTS],
+  blocked: [OPEN_EDITOR, RUN_TESTS, RESET_AND_START],
+  running: [RUN_TESTS, OPEN_EDITOR, RESTART_CLOCK],
+  solved: [RESTART_CLOCK, OPEN_EDITOR, RUN_TESTS],
+};
+
+/** Where the open exercise's clock stands, ticking while it runs. */
+function useClockReading(): ClockReading {
+  const startedAt = useAtomValue(startedAtAtom);
+  const solvedInMs = useAtomValue(elapsedMsAtom);
+  const hasContent = useAtomValue(hasContentAtom);
+  const runningMs = useElapsed(startedAt);
+
+  if (startedAt !== null) {
+    return { status: 'running', timeMs: runningMs };
+  }
+  // a stopped clock with a recorded time means the exercise was just solved
+  if (solvedInMs !== null) {
+    return { status: 'solved', timeMs: solvedInMs };
+  }
+  return { status: hasContent ? 'blocked' : 'idle', timeMs: 0 };
+}
 
 export function ExerciseView() {
   const exercise = useAtomValue(exerciseAtom);
   const paths = useAtomValue(pathsAtom);
   const started = useAtomValue(startedAtom);
-  const startedAt = useAtomValue(startedAtAtom);
-  const elapsedMs = useAtomValue(elapsedMsAtom);
-  const hasContent = useAtomValue(hasContentAtom);
   const confirm = useAtomValue(confirmAtom);
   const state = useAtomValue(appStateAtom);
   const setScreen = useSetAtom(screenAtom);
   const setSearchActive = useSetAtom(searchActiveAtom);
   const actions = useExerciseActions();
+  const { hasAside } = useFrameSize();
+  const clock = useClockReading();
 
   const [showHints, setShowHints] = useState(false);
   const [showTests, setShowTests] = useState(false);
   const [editingNote, setEditingNote] = useState(false);
-  const [noteDraft, setNoteDraft] = useState('');
-
-  const liveElapsed = useElapsed(startedAt);
-  const running = startedAt !== null;
-  // a stopped clock with a recorded time means the exercise was just solved
-  const finished = !running && elapsedMs != null;
-  const elapsed = running ? liveElapsed : (elapsedMs ?? 0);
-  const confirmingReset = confirm === 'solution';
-  const confirmingResetExercise = confirm === 'exercise';
-  const confirming = confirmingReset || confirmingResetExercise;
-  const stat = exercise ? state.exercises[exercise.id] : undefined;
-  const note = stat?.note;
-  const noteAtLimit = noteDraft.length >= MAX_NOTE_LENGTH;
-  const backupDir = backupsDirLabel();
 
   // While typing, let TextInput own the keyboard: block the app-wide `q`/`p`
   // shortcuts, exactly like the exercise-list search does.
@@ -58,181 +86,130 @@ export function ExerciseView() {
     return () => setSearchActive(false);
   }, [editingNote, setSearchActive]);
 
-  const openNoteEditor = () => {
-    // a note is one line and capped; collapse any stray whitespace/newlines
-    setNoteDraft((note ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE_LENGTH));
-    setEditingNote(true);
-  };
+  const isBrowsing = !editingNote && confirm === null;
 
-  const submitNote = (value: string) => {
-    actions.saveNote(value);
-    setEditingNote(false);
-  };
+  useInput(
+    (input, key) => {
+      const isYes = input === 'y' || input === 'Y';
+      const isNo = input === 'n' || input === 'N' || key.escape;
+      if (!isYes && !isNo) {
+        return;
+      }
 
-  useInput((input, key) => {
-    if (!exercise) {
-      return;
-    }
-    if (editingNote) {
-      return;
-    }
-    if (confirmingReset) {
-      if (input === 'y' || input === 'Y') {
-        actions.answerReset('reset');
-      } else if (input === 'n' || input === 'N' || key.escape) {
-        actions.answerReset('cancel');
+      const decision = isYes ? 'reset' : 'cancel';
+      if (confirm === 'solution') {
+        actions.answerReset(decision);
+      } else {
+        actions.answerResetExercise(decision);
       }
-      return;
-    }
-    if (confirmingResetExercise) {
-      if (input === 'y' || input === 'Y') {
-        actions.answerResetExercise('reset');
-      } else if (input === 'n' || input === 'N' || key.escape) {
-        actions.answerResetExercise('cancel');
+    },
+    { isActive: confirm !== null },
+  );
+
+  useInput(
+    (input, key) => {
+      if (!exercise) {
+        return;
       }
-      return;
-    }
-    if (key.escape) {
-      setScreen('list');
-      return;
-    }
-    if (input === 's') {
-      void actions.requestStart(exercise);
-    }
-    if (input === 't') {
-      void actions.run(exercise);
-    }
-    if (input === 'o') {
-      void actions.openEditor(exercise);
-    }
-    if (input === 'r' && started) {
-      actions.restartTimer();
-    }
-    if (input === 'x') {
-      actions.requestResetExercise();
-    }
-    if (input === 'n') {
-      openNoteEditor();
-    }
-    if (input === 'h') {
-      setShowHints((v) => !v);
-    }
-    if (input === 'c') {
-      setShowTests((v) => !v);
-    }
-  });
+      if (key.escape) {
+        setScreen('list');
+        return;
+      }
+      if (input === 's') {
+        void actions.requestStart(exercise);
+      }
+      if (input === 't') {
+        void actions.run(exercise);
+      }
+      if (input === 'o') {
+        void actions.openEditor(exercise);
+      }
+      if (input === 'r' && started) {
+        actions.restartTimer();
+      }
+      if (input === 'x') {
+        actions.requestResetExercise();
+      }
+      if (input === 'n') {
+        setEditingNote(true);
+      }
+      if (input === 'h') {
+        setShowHints((v) => !v);
+      }
+      if (input === 'c') {
+        setShowTests((v) => !v);
+      }
+    },
+    { isActive: isBrowsing },
+  );
 
   if (!exercise || !paths) {
     return null;
   }
 
-  return (
-    <Box
-      flexDirection="column"
-      flexGrow={1}
-      flexShrink={1}
-      minHeight={0}
-      paddingLeft={2}
-      paddingRight={2}
-    >
-      <ExerciseHeader exercise={exercise} stat={stat} />
+  const stat = state.exercises[exercise.id];
 
-      <ExerciseDetails exercise={exercise} showTests={showTests} showHints={showHints} />
-
-      {editingNote ? (
-        <Box
-          marginTop={1}
-          flexDirection="column"
-          borderStyle="round"
-          borderColor="magentaBright"
-          paddingX={1}
-          flexShrink={0}
-        >
-          <Text bold color="magentaBright">
-            ✎ NOTE
-          </Text>
-          <Text dimColor>Saved with your progress. Enter to save, esc to cancel.</Text>
-          <Box marginTop={1}>
-            <TextInput
-              value={noteDraft}
-              onChange={setNoteDraft}
-              onSubmit={submitNote}
-              onCancel={() => setEditingNote(false)}
-              placeholder="e.g. reuse the two-pointer window"
-              maxLength={MAX_NOTE_LENGTH}
-            />
-          </Box>
-          <Box>
-            <Text color={noteAtLimit ? 'redBright' : 'cyan'} bold={noteAtLimit}>
-              {noteDraft.length}/{MAX_NOTE_LENGTH}
-            </Text>
-          </Box>
-          <Box marginTop={1}>
-            <KeyHints
-              hints={[
-                ['type', 'write note'],
-                ['←→', 'move cursor'],
-                ['ctrl+u', 'clear'],
-                ['↵', 'save'],
-                ['esc', 'cancel'],
-              ]}
-            />
-          </Box>
-        </Box>
-      ) : null}
-
-      {confirmingReset ? (
+  const renderFooter = () => {
+    if (confirm === 'solution') {
+      return (
         <ConfirmPrompt
-          title="Reset the previous solution?"
-          description="Starting the clock on existing work isn't allowed — exercise.ts will be replaced with the starter stub so you can solve it fresh."
+          title="Reset your previous solution?"
+          description="exercise.ts goes back to the starter stub, then the clock starts."
           hints={[
-            ['y', 'reset & start'],
-            ['n / esc', 'cancel'],
+            ['y', 'reset and start'],
+            ['n', 'cancel'],
           ]}
         />
-      ) : null}
-
-      {confirmingResetExercise ? (
+      );
+    }
+    if (confirm === 'exercise') {
+      return (
         <ConfirmPrompt
           title="Reset this exercise?"
-          description={`Removes its attempts, solves, best times and your note. Your solution file is left untouched. Your current progress is backed up to ${backupDir} first, so you can recover it.`}
+          description={`Clears its attempts, solves, best times and note. Your solution stays. A backup goes to ${backupsDirLabel()} first.`}
           hints={[
-            ['y', 'reset exercise'],
-            ['n / esc', 'cancel'],
+            ['y', 'reset'],
+            ['n', 'cancel'],
           ]}
         />
-      ) : null}
+      );
+    }
+    if (editingNote) {
+      return (
+        <NoteEditor
+          note={stat?.note ?? ''}
+          onSave={(note) => {
+            actions.saveNote(note);
+            setEditingNote(false);
+          }}
+          onCancel={() => setEditingNote(false)}
+        />
+      );
+    }
+    // the panel shows the note key when there is room for it
+    const noteKeys = hasAside ? [] : [NOTE];
+    return <KeyBar hints={[...KEYS[clock.status], ...noteKeys, BACK]} />;
+  };
 
-      <ExerciseStatus
-        started={started}
-        running={running}
-        finished={finished}
-        elapsed={elapsed}
-        exerciseFile={paths.exerciseFile}
-        testFile={paths.testFile}
-        hasContent={hasContent}
-      />
+  return (
+    <ScreenFrame
+      header={<Breadcrumbs path={['Train', exercise.name]} />}
+      footer={renderFooter()}
+      aside={<ExercisePanel exercise={exercise} stat={stat} clock={clock} />}
+    >
+      <ExerciseMeta exercise={exercise} />
+      {hasAside ? null : <ExerciseSummaryLine stat={stat} clock={clock} />}
 
-      <Box marginTop={1} flexShrink={0}>
-        {confirming || editingNote ? null : (
-          <KeyHints
-            hints={[
-              ...(running || finished
-                ? ([['r', 'restart timer']] as [string, string][])
-                : ([['s', started ? 'start timer' : 'start']] as [string, string][])),
-              ['t', 'run tests'],
-              ['o', 'open in editor'],
-              ['n', note ? 'edit note' : 'add note'],
-              ...(stat?.attempts || note ? ([['x', 'reset exercise']] as [string, string][]) : []),
-              ['c', showTests ? 'hide tests' : 'show tests'],
-              ['h', showHints ? 'hide hints' : 'show hints'],
-              ['j/k', 'scroll'],
-              ['esc', 'back'],
-              ['q', 'quit'],
-            ]}
+      <Box marginTop={1} flexDirection="column" flexGrow={1} flexShrink={1} minHeight={0}>
+        <ScrollView isActive={isBrowsing}>
+          <ExerciseDetails
+            exercise={exercise}
+            showTests={showTests}
+            showHints={showHints}
+            solutionPath={started ? homeRelative(paths.exerciseFile) : undefined}
           />
-        )}
+        </ScrollView>
       </Box>
-    </Box>
+    </ScreenFrame>
   );
 }

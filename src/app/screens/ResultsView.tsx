@@ -1,4 +1,6 @@
+import { useElapsed } from '@app/hooks/useElapsed';
 import { useExerciseActions } from '@app/hooks/useExerciseActions';
+import { useFrameSize } from '@app/hooks/useFrameSize';
 import {
   complexityAtom,
   elapsedMsAtom,
@@ -7,116 +9,176 @@ import {
   resultAtom,
   screenAtom,
   sessionAttemptsAtom,
+  startedAtAtom,
 } from '@app/store';
+import { Clock } from '@components/Clock';
+import { KeyBar, type KeyHint } from '@components/keys';
+import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
 import { ScrollView } from '@components/ScrollView';
-import { formatDuration, KeyHints, progressBar } from '@components/ui';
+import { FailedCase, gradedCases, PassedCase, PassedSummary } from '@components/testCases';
+import { type FactRow, Facts, formatDuration, ProgressBar, Prose } from '@components/ui';
+import type { Exercise } from '@exercises/types';
 import { pickQuote } from '@utils/quotes';
-import { ANSI_PATTERN } from '@utils/runTests';
+import type { TestRunResult } from '@utils/runTests';
 import { Box, Text, useInput } from 'ink';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-// border glow on a pass: cycle for a moment, then settle on green
-const GLOW_COLORS = ['greenBright', 'cyanBright', 'whiteBright'];
-const GLOW_FRAMES = 24;
-const GLOW_MS = 140;
-const RESULT_BAR_WIDTH = 30;
+const PASSED_KEYS: KeyHint[] = [
+  ['esc', 'back to exercise'],
+  ['o', 'open editor'],
+  ['t', 'run again'],
+];
 
-// legend line `node:assert` prints above a `+ actual` / `- expected` diff
-const ASSERT_DIFF_LEGEND = '+ actual - expected';
-const MAX_MESSAGE_LINES = 8;
+const FAILED_KEYS: KeyHint[] = [
+  ['o', 'open editor'],
+  ['t', 'run again'],
+  ['↑↓', 'scroll'],
+  ['esc', 'back'],
+];
 
-function accentColor(ok: boolean, pulsing: boolean, frame: number): string {
-  if (!ok) {
-    return 'redBright';
-  }
-  if (pulsing) {
-    return GLOW_COLORS[frame % GLOW_COLORS.length];
-  }
-  return 'greenBright';
+interface RunClock {
+  timeMs: number;
+  caption: string;
+  color: string;
+  isHighlighted: boolean;
 }
 
-/** A prominent result tile: the headline number plus a one-line detail. */
-function StatCard({
-  label,
-  value,
-  detail,
-  color,
-  best = false,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  color: string;
-  best?: boolean;
-}) {
+/** The clock after a run: stopped by a pass, still going after a failure, or never on. */
+function useRunClock(): RunClock | null {
+  const startedAt = useAtomValue(startedAtAtom);
+  const solvedInMs = useAtomValue(elapsedMsAtom);
+  const newBest = useAtomValue(newBestAtom);
+  const runningMs = useElapsed(startedAt);
+
+  if (solvedInMs !== null) {
+    const caption = newBest.time ? 'new best time' : 'solved';
+    return { timeMs: solvedInMs, caption, color: 'green', isHighlighted: newBest.time };
+  }
+  if (startedAt !== null) {
+    return {
+      timeMs: runningMs,
+      caption: 'still on the clock',
+      color: 'cyan',
+      isHighlighted: false,
+    };
+  }
+  return null;
+}
+
+/** What the run says about the solution, besides its test cases. */
+function useRunFacts(): FactRow[] {
+  const complexity = useAtomValue(complexityAtom);
+  const attempts = useAtomValue(sessionAttemptsAtom);
+  const newBest = useAtomValue(newBestAtom);
+
+  const rows: FactRow[] = [];
+  if (attempts > 0) {
+    rows.push({ label: 'attempts', value: String(attempts) });
+  }
+  if (complexity) {
+    const suffix = newBest.complexity ? ', new best' : '';
+    rows.push(
+      { label: 'complexity', value: `${complexity.label}${suffix}`, color: 'magenta' },
+      { label: 'confidence', value: complexity.confidence },
+      { label: 'why', value: complexity.detail },
+    );
+  }
+  return rows;
+}
+
+function RunPanel({ clock, facts }: { clock: RunClock | null; facts: FactRow[] }) {
   return (
-    <Box
-      flexGrow={1}
-      flexBasis={0}
-      borderStyle="double"
-      borderColor={color}
-      paddingX={2}
-      flexDirection="column"
-    >
-      <Box>
-        <Text dimColor>{label}</Text>
-        {best ? (
-          <Text bold color="greenBright">
-            {'  '}★ NEW BEST
-          </Text>
-        ) : null}
-      </Box>
-      <Text bold color={color}>
-        {value}
-      </Text>
-      <Text dimColor>{detail}</Text>
+    <Box flexDirection="column" rowGap={1}>
+      {clock ? <Clock {...clock} /> : <Text dimColor>Untimed run</Text>}
+      <Facts rows={facts} />
     </Box>
   );
 }
 
-/**
- * The failure lines worth showing for one case. A `node:assert` diff lists every
- * element of the compared values; keep its header and legend but only the
- * `+`/`-` lines that differ, so the mismatch fits on screen.
- */
-function cleanMessage(msg: string): string[] {
-  const lines = msg
-    .replace(ANSI_PATTERN, '')
-    .split('\n')
-    .map((line) => line.trimEnd())
-    .filter((line) => line.length > 0);
-
-  const legendIndex = lines.indexOf(ASSERT_DIFF_LEGEND);
-  const shown =
-    legendIndex === -1
-      ? lines
-      : [...lines.slice(0, legendIndex + 1), ...lines.slice(legendIndex + 1).filter(isChangedLine)];
-
-  if (shown.length <= MAX_MESSAGE_LINES) {
-    return shown;
-  }
-  const kept = shown.slice(0, MAX_MESSAGE_LINES - 1);
-  return [...kept, `… ${shown.length - kept.length} more lines`];
+/** The panel in one line, for terminals too narrow for it. */
+function RunSummaryLine({ clock, facts }: { clock: RunClock | null; facts: FactRow[] }) {
+  return (
+    <Box columnGap={3} flexWrap="wrap" flexShrink={0}>
+      {clock ? (
+        <Text>
+          <Text bold color={clock.color}>
+            {formatDuration(clock.timeMs)}
+          </Text>
+          <Text dimColor> {clock.caption}</Text>
+        </Text>
+      ) : (
+        <Text dimColor>Untimed run</Text>
+      )}
+      {facts.map(({ label, value, color }) => (
+        <Text key={label}>
+          <Text dimColor>{label} </Text>
+          <Text color={color}>{value}</Text>
+        </Text>
+      ))}
+    </Box>
+  );
 }
 
-function isChangedLine(line: string): boolean {
-  return line.startsWith('+') || line.startsWith('-');
+function Verdict({ result }: { result: TestRunResult }) {
+  const { passed, numPassed, numTotal } = result;
+  const { contentColumns } = useFrameSize();
+
+  if (numTotal === 0) {
+    return (
+      <Text bold color="red">
+        ✗ The tests could not run
+      </Text>
+    );
+  }
+  return (
+    <>
+      <Text bold color={passed ? 'green' : 'red'}>
+        {passed
+          ? `✓ All ${numTotal} tests passed`
+          : `✗ ${numTotal - numPassed} of ${numTotal} tests failed`}
+      </Text>
+      <ProgressBar
+        done={numPassed}
+        total={numTotal}
+        columns={contentColumns}
+        color="green"
+        restColor="red"
+      />
+    </>
+  );
+}
+
+function CaseList({ exercise, result }: { exercise: Exercise; result: TestRunResult }) {
+  if (result.rawError) {
+    return <Text wrap="wrap">{result.rawError}</Text>;
+  }
+
+  const cases = gradedCases(exercise, result.cases);
+  if (result.passed) {
+    return cases.map((graded) => <PassedCase key={graded.number} graded={graded} />);
+  }
+  return (
+    <>
+      {cases
+        .filter(({ result: { passed } }) => !passed)
+        .map((graded) => (
+          <FailedCase key={graded.number} graded={graded} />
+        ))}
+      <PassedSummary passed={cases.filter(({ result: { passed } }) => passed)} />
+    </>
+  );
 }
 
 export function ResultsView() {
   const exercise = useAtomValue(exerciseAtom);
   const result = useAtomValue(resultAtom);
-  const elapsedMs = useAtomValue(elapsedMsAtom);
-  const complexity = useAtomValue(complexityAtom);
-  const sessionAttempts = useAtomValue(sessionAttemptsAtom);
-  const newBest = useAtomValue(newBestAtom);
   const setScreen = useSetAtom(screenAtom);
   const { run, openEditor } = useExerciseActions();
-
-  const ok = result?.passed ?? false;
-  const [glowFrame, setGlowFrame] = useState(0);
-  const [quote] = useState(() => (ok ? pickQuote() : ''));
+  const { hasAside } = useFrameSize();
+  const clock = useRunClock();
+  const facts = useRunFacts();
+  const [quote] = useState(() => pickQuote());
 
   useInput((input, key) => {
     if (!exercise) {
@@ -133,143 +195,31 @@ export function ResultsView() {
     }
   });
 
-  useEffect(() => {
-    if (!ok) {
-      return;
-    }
-    const id = setInterval(() => {
-      setGlowFrame((f) => {
-        if (f + 1 >= GLOW_FRAMES) {
-          clearInterval(id);
-        }
-        return f + 1;
-      });
-    }, GLOW_MS);
-    return () => clearInterval(id);
-  }, [ok]);
-
   if (!exercise || !result) {
     return null;
   }
 
-  const pulsing = ok && glowFrame < GLOW_FRAMES;
-  const accent = accentColor(ok, pulsing, glowFrame);
-  // a passing timed run is the only one with a time worth showing
-  const timeMs = ok && elapsedMs != null ? elapsedMs : null;
-
   return (
-    <Box
-      flexDirection="column"
-      flexGrow={1}
-      flexShrink={1}
-      minHeight={0}
-      paddingLeft={2}
-      paddingRight={2}
+    <ScreenFrame
+      header={<Breadcrumbs path={['Train', exercise.name, 'Results']} />}
+      footer={<KeyBar hints={result.passed ? PASSED_KEYS : FAILED_KEYS} />}
+      aside={<RunPanel clock={clock} facts={facts} />}
     >
-      <Box
-        borderStyle="double"
-        borderColor={accent}
-        paddingX={2}
-        flexDirection="column"
-        alignItems="center"
-        flexShrink={0}
-      >
-        <Text bold color={accent}>
-          {ok ? '✔  ALL TESTS PASSED' : '✘  TESTS FAILED'}
-        </Text>
-        <Text dimColor>{exercise.name}</Text>
-        {ok && quote ? (
+      <Box flexDirection="column" flexShrink={0}>
+        <Verdict result={result} />
+        {hasAside ? null : <RunSummaryLine clock={clock} facts={facts} />}
+        {result.passed ? (
           <Box marginTop={1}>
-            <Text color="cyanBright" wrap="wrap">
-              {quote}
-            </Text>
+            <Prose>{quote}</Prose>
           </Box>
         ) : null}
       </Box>
 
-      {timeMs != null || complexity != null || sessionAttempts > 0 ? (
-        <Box flexShrink={0} flexDirection="row" columnGap={1}>
-          {timeMs == null ? null : (
-            <StatCard
-              label="TIME"
-              value={formatDuration(timeMs)}
-              detail="timed solve"
-              color="cyanBright"
-              best={newBest.time}
-            />
-          )}
-          {sessionAttempts === 0 ? null : (
-            <StatCard
-              label="ATTEMPTS"
-              value={String(sessionAttempts)}
-              detail="this session"
-              color="yellowBright"
-            />
-          )}
-          {complexity == null ? null : (
-            <StatCard
-              label="COMPLEXITY"
-              value={complexity.label}
-              detail={`${complexity.confidence} confidence · ${complexity.detail}`}
-              color="magentaBright"
-              best={newBest.complexity}
-            />
-          )}
-        </Box>
-      ) : null}
-
-      <Box marginTop={1} flexShrink={0}>
-        <Text>
-          <Text color={ok ? 'greenBright' : 'yellowBright'}>
-            {progressBar({
-              done: result.numPassed,
-              total: result.numTotal,
-              width: RESULT_BAR_WIDTH,
-            })}
-          </Text>
-          <Text>
-            {'  '}
-            {result.numPassed}/{result.numTotal} passed
-          </Text>
-        </Text>
-      </Box>
-
       <Box marginTop={1} flexDirection="column" flexGrow={1} flexShrink={1} minHeight={0}>
         <ScrollView>
-          {result.rawError ? (
-            <Text color="redBright" wrap="wrap">
-              {result.rawError}
-            </Text>
-          ) : (
-            result.cases.map((c) => (
-              <Box key={c.name} flexDirection="column" marginBottom={c.passed ? 0 : 1}>
-                <Text color={c.passed ? 'greenBright' : 'redBright'}>
-                  {c.passed ? '✓' : '✗'} {c.name}
-                </Text>
-                {c.passed ? null : (
-                  <Text dimColor>
-                    {cleanMessage(c.failureMessages.join('\n'))
-                      .map((l) => `    ${l}`)
-                      .join('\n')}
-                  </Text>
-                )}
-              </Box>
-            ))
-          )}
+          <CaseList exercise={exercise} result={result} />
         </ScrollView>
       </Box>
-
-      <Box marginTop={1} flexShrink={0}>
-        <KeyHints
-          hints={[
-            ['t', 'run again'],
-            ['o', 'open in editor'],
-            ['j/k', 'scroll'],
-            ['esc', 'back'],
-            ['q', 'quit'],
-          ]}
-        />
-      </Box>
-    </Box>
+    </ScreenFrame>
   );
 }

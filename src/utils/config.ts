@@ -51,6 +51,12 @@ export function expandPath(input: string): string {
   return path.resolve(expanded);
 }
 
+/** A path as shown in the UI, shortened to `~` under the home dir. */
+export function homeRelative(target: string): string {
+  const home = os.homedir();
+  return target.startsWith(`${home}${path.sep}`) ? `~${target.slice(home.length)}` : target;
+}
+
 /** codeforge's home folder — holds the exercises dir and the progress state. */
 export function codeforgeHome(): string {
   return path.join(os.homedir(), '.codeforge');

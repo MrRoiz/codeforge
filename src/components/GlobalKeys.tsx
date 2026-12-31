@@ -1,4 +1,4 @@
-import { confirmAtom, resetConfirmAtom, screenAtom, searchActiveAtom } from '@app/store';
+import { confirmAtom, searchActiveAtom } from '@app/store';
 import { openRepo } from '@utils/open';
 import { useApp, useInput } from 'ink';
 import { useAtomValue } from 'jotai';
@@ -10,9 +10,7 @@ import { useAtomValue } from 'jotai';
  */
 export function GlobalKeys() {
   const { exit } = useApp();
-  const screen = useAtomValue(screenAtom);
   const confirm = useAtomValue(confirmAtom);
-  const resetConfirm = useAtomValue(resetConfirmAtom);
   const searchActive = useAtomValue(searchActiveAtom);
 
   useInput(
@@ -24,7 +22,7 @@ export function GlobalKeys() {
         openRepo();
       }
     },
-    { isActive: screen !== 'settings' && !searchActive && !confirm && !resetConfirm },
+    { isActive: !searchActive && !confirm },
   );
 
   return null;

@@ -1,169 +1,186 @@
 import { useExerciseActions } from '@app/hooks/useExerciseActions';
-import { useTerminalSize } from '@app/hooks/useTerminalSize';
-import { appStateAtom, filteredExercisesAtom, screenAtom, searchActiveAtom } from '@app/store';
-import { Select } from '@components/Select';
+import { useFrameSize } from '@app/hooks/useFrameSize';
+import {
+  appStateAtom,
+  difficultyAtom,
+  filteredExercisesAtom,
+  screenAtom,
+  searchActiveAtom,
+} from '@app/store';
+import { DifficultyTabs, neighborChoice } from '@components/DifficultyTabs';
+import { ExercisePreview } from '@components/exercise';
+import { KeyBar, type KeyHint, KeyRow } from '@components/keys';
+import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
+import { Select, type SelectItem } from '@components/Select';
 import { TextInput } from '@components/TextInput';
-import { DifficultyBadge, formatDate, KeyHints, Stats, truncateNote } from '@components/ui';
+import { DifficultyLabel } from '@components/ui';
+import { exercises } from '@exercises';
 import type { Exercise } from '@exercises/types';
-import type { ExerciseStat } from '@utils/state';
 import { Box, Text, useInput } from 'ink';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useState } from 'react';
 
-const LABEL_WIDTH = 35;
+const SOLVED_COLUMNS = 2;
+const DIFFICULTY_COLUMNS = 9;
+const TIME_COLUMNS = 9;
+// the tabs or the search box, and the blank row under them
+const FILTER_ROWS = 2;
 
-function padLabel(name: string): string {
-  const short = name.length > LABEL_WIDTH - 1 ? `${name.slice(0, LABEL_WIDTH - 2)}…` : name;
-  return short.padEnd(LABEL_WIDTH);
+const BROWSE_KEYS: KeyHint[] = [
+  ['enter', 'open'],
+  ['↑↓', 'move'],
+  ['←→', 'difficulty'],
+  ['/', 'search'],
+  ['esc', 'back'],
+];
+
+const SEARCH_KEYS: KeyHint[] = [
+  ['enter', 'open'],
+  ['↑↓', 'move'],
+  ['ctrl+u', 'clear'],
+  ['esc', 'close search'],
+];
+
+/** The exercises whose name or type contains the query; all of them when it is blank. */
+function searchExercises(query: string): Exercise[] {
+  const needle = query.trim().toLowerCase();
+
+  return exercises.filter(
+    ({ name, type }) => name.toLowerCase().includes(needle) || type.toLowerCase().includes(needle),
+  );
 }
 
-function solvedMarker(stat?: ExerciseStat): string {
-  return stat?.solves ? '✓ ' : '  ';
+function SearchBox({
+  query,
+  matches,
+  onChange,
+  onClose,
+}: {
+  query: string;
+  matches: number;
+  onChange: (query: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Box flexShrink={0} columnGap={1}>
+      <Text bold color="cyan">
+        /
+      </Text>
+      <Box flexGrow={1}>
+        <TextInput
+          value={query}
+          onChange={onChange}
+          onCancel={onClose}
+          placeholder="name or pattern, in every difficulty"
+        />
+      </Box>
+      <Text dimColor>
+        {matches} {matches === 1 ? 'match' : 'matches'}
+      </Text>
+    </Box>
+  );
 }
 
 export function ExerciseList() {
-  const exercises = useAtomValue(filteredExercisesAtom);
+  const [difficulty, setDifficulty] = useAtom(difficultyAtom);
+  const difficultyExercises = useAtomValue(filteredExercisesAtom);
   const state = useAtomValue(appStateAtom);
   const setSearchActive = useSetAtom(searchActiveAtom);
   const setScreen = useSetAtom(screenAtom);
   const { openExercise } = useExerciseActions();
-  const { rows } = useTerminalSize();
+  const { contentRows } = useFrameSize();
 
-  // Leave room for the logo, title, search box and key hints; keep the list
-  // within the terminal so long exercise collections stay scrollable.
-  const maxVisible = Math.max(5, rows - 20);
-
-  const [highlighted, setHighlighted] = useState<Exercise>(exercises[0]);
-  const [searching, setSearching] = useState(false);
+  const [highlighted, setHighlighted] = useState<Exercise>(difficultyExercises[0]);
+  const [isSearching, setIsSearching] = useState(false);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
-    setSearchActive(searching);
+    setSearchActive(isSearching);
     return () => setSearchActive(false);
-  }, [searching, setSearchActive]);
+  }, [isSearching, setSearchActive]);
 
-  const q = query.trim().toLowerCase();
-  const filtered = q
-    ? exercises.filter((e) => e.name.toLowerCase().includes(q) || e.type.toLowerCase().includes(q))
-    : exercises;
-  const highlightedNote = state.exercises[highlighted.id]?.note;
+  const shown = isSearching ? searchExercises(query) : difficultyExercises;
+  const hasMixedDifficulties = isSearching || difficulty === 'all';
 
-  const exitSearch = () => {
-    setSearching(false);
+  const closeSearch = () => {
+    setIsSearching(false);
     setQuery('');
   };
 
-  useInput((input, key) => {
-    if (searching) {
-      return;
-    }
-    if (key.escape) {
-      setScreen('difficulty');
-    }
-    if (input === '/') {
-      setQuery('');
-      setSearching(true);
-    }
+  useInput(
+    (input, key) => {
+      if (key.escape) {
+        setScreen('menu');
+      } else if (key.leftArrow || input === 'h') {
+        setDifficulty(neighborChoice(difficulty, -1));
+      } else if (key.rightArrow || input === 'l') {
+        setDifficulty(neighborChoice(difficulty, 1));
+      } else if (input === '/') {
+        setIsSearching(true);
+      }
+    },
+    { isActive: !isSearching },
+  );
+
+  const toItem = (exercise: Exercise): SelectItem<Exercise> => ({
+    key: exercise.id,
+    label: exercise.name,
+    value: exercise,
+    leading: (
+      <Box width={SOLVED_COLUMNS} flexShrink={0}>
+        <Text color="green">{state.exercises[exercise.id]?.solves ? '✓' : ' '}</Text>
+      </Box>
+    ),
+    trailing: (
+      <Box flexShrink={0} marginLeft={2}>
+        {hasMixedDifficulties ? (
+          <Box width={DIFFICULTY_COLUMNS}>
+            <DifficultyLabel difficulty={exercise.difficulty} />
+          </Box>
+        ) : null}
+        <Box width={TIME_COLUMNS} justifyContent="flex-end">
+          <Text dimColor>{exercise.time}</Text>
+        </Box>
+      </Box>
+    ),
   });
 
-  const title = searching
-    ? `SELECT EXERCISE (${filtered.length}/${exercises.length})`
-    : `SELECT EXERCISE (${exercises.length})`;
-
   return (
-    <Box flexDirection="column" paddingLeft={2}>
-      <Text color="cyanBright" bold>
-        {title}
-      </Text>
-
-      {searching ? (
-        <Box marginTop={1}>
-          <Text color="yellowBright">/ </Text>
-          <TextInput
-            value={query}
+    <ScreenFrame
+      header={<Breadcrumbs path={['Train']} />}
+      footer={isSearching ? <KeyRow hints={SEARCH_KEYS} /> : <KeyBar hints={BROWSE_KEYS} />}
+      aside={
+        shown.length === 0 ? null : (
+          <ExercisePreview exercise={highlighted} stat={state.exercises[highlighted.id]} />
+        )
+      }
+    >
+      <Box flexDirection="column" rowGap={1}>
+        {isSearching ? (
+          <SearchBox
+            query={query}
+            matches={shown.length}
             onChange={setQuery}
-            onSubmit={() => {
-              if (filtered.length > 0) {
-                void openExercise(filtered[0]);
-              }
-            }}
-            onCancel={exitSearch}
-            placeholder="filter by name or type"
+            onClose={closeSearch}
           />
-        </Box>
-      ) : null}
+        ) : (
+          <DifficultyTabs active={difficulty} />
+        )}
 
-      <Box marginTop={1}>
-        <Box flexDirection="column" width={60} flexShrink={0}>
-          {filtered.length === 0 ? (
-            <Text dimColor>no exercises match “{query}”</Text>
-          ) : (
-            <Select<Exercise>
-              key={searching ? query : 'all'}
-              items={filtered.map((e) => ({
-                key: e.id,
-                label: padLabel(e.name),
-                value: e,
-                leading: solvedMarker(state.exercises[e.id]),
-                leadingColor: 'greenBright',
-                hint: `${e.difficulty} · ${e.time}`,
-              }))}
-              onSelect={(e) => void openExercise(e)}
-              onHighlight={(e) => setHighlighted(e)}
-              isActive={!searching}
-              maxVisible={maxVisible}
-            />
-          )}
-        </Box>
-        <Box flexDirection="column" marginLeft={2} flexGrow={1}>
-          {filtered.length === 0 ? (
-            <Box borderStyle="round" borderColor="gray" paddingX={1} flexDirection="column">
-              <Text dimColor>No exercises match your search.</Text>
-            </Box>
-          ) : (
-            <Box borderStyle="round" borderColor="gray" paddingX={1} flexDirection="column">
-              <Text bold color="whiteBright">
-                {highlighted.name}
-              </Text>
-              <Box marginTop={1}>
-                <DifficultyBadge difficulty={highlighted.difficulty} />
-                <Text dimColor>{`  ${highlighted.type}`}</Text>
-              </Box>
-              <Box marginTop={1}>
-                <Text dimColor>added: {formatDate(highlighted.createdAt)}</Text>
-              </Box>
-              {highlightedNote ? (
-                <Box marginTop={1}>
-                  <Text wrap="wrap">
-                    <Text dimColor>note: </Text>
-                    <Text color="magentaBright">{truncateNote(highlightedNote)}</Text>
-                  </Text>
-                </Box>
-              ) : null}
-              <Box marginTop={1}>
-                <Stats stat={state.exercises[highlighted.id]} />
-              </Box>
-              <Box marginTop={1}>
-                <Text wrap="wrap" dimColor>
-                  {highlighted.description}
-                </Text>
-              </Box>
-            </Box>
-          )}
-        </Box>
+        {shown.length === 0 ? (
+          <Text dimColor>No exercises match “{query}”.</Text>
+        ) : (
+          <Select<Exercise>
+            // a new list starts from its first row
+            key={isSearching ? `search:${query}` : difficulty}
+            items={shown.map(toItem)}
+            onSelect={(exercise) => void openExercise(exercise)}
+            onHighlight={setHighlighted}
+            isTyping={isSearching}
+            maxRows={contentRows - FILTER_ROWS}
+          />
+        )}
       </Box>
-      <Box marginTop={1}>
-        <KeyHints
-          hints={[
-            ['j/k ↑↓', 'navigate'],
-            ['/', 'search'],
-            ['gg/G', 'first/last'],
-            ['↵', 'open'],
-            ['esc', 'back'],
-            ['q', 'quit'],
-          ]}
-        />
-      </Box>
-    </Box>
+    </ScreenFrame>
   );
 }
