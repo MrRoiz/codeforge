@@ -6,10 +6,10 @@ import {
   useFrameSize,
 } from '@app/hooks/useFrameSize';
 import { progressSummaryAtom, quitPromptOpenAtom } from '@app/store';
+import { ConfirmModal } from '@components/ConfirmModal';
 import { ErrorBanner } from '@components/ErrorBanner';
-import { ConfirmPrompt } from '@components/keys';
-import { Box, Text } from 'ink';
-import { useAtomValue } from 'jotai';
+import { Box, Text, useApp } from 'ink';
+import { useAtomValue, useSetAtom } from 'jotai';
 import type { ReactNode } from 'react';
 
 /** The app name, the path to the current screen, and the overall progress. */
@@ -61,15 +61,18 @@ function Aside({ children }: { children: ReactNode }) {
   );
 }
 
-function QuitPrompt() {
+function QuitModal() {
+  const { exit } = useApp();
+  const setIsQuitPromptOpen = useSetAtom(quitPromptOpenAtom);
+
   return (
-    <ConfirmPrompt
+    <ConfirmModal
       title="Quit codeforge?"
       description="Your progress is saved. A running clock is not."
-      hints={[
-        ['y', 'quit'],
-        ['n', 'stay'],
-      ]}
+      acceptLabel="quit"
+      declineLabel="stay"
+      onAccept={() => exit()}
+      onDecline={() => setIsQuitPromptOpen(false)}
     />
   );
 }
@@ -77,22 +80,25 @@ function QuitPrompt() {
 /**
  * The one layout every screen shares: a header line, the content with an
  * optional side panel, and a footer for the keys. The panel is hidden on narrow
- * terminals, so a screen must repeat anything essential in its content. The quit
- * prompt takes the footer's place on any screen.
+ * terminals, so a screen must repeat anything essential in its content. A modal is
+ * drawn over the middle of the screen, and the quit one goes before a screen's own.
  */
 export function ScreenFrame({
   header,
   footer,
   aside,
+  modal,
   children,
 }: {
   header: ReactNode;
   footer?: ReactNode;
   aside?: ReactNode;
+  modal?: ReactNode;
   children: ReactNode;
 }) {
   const { columns, rows, hasAside } = useFrameSize();
   const isQuitPromptOpen = useAtomValue(quitPromptOpenAtom);
+  const openModal = isQuitPromptOpen ? <QuitModal /> : modal;
 
   return (
     <Box
@@ -120,8 +126,22 @@ export function ScreenFrame({
       </Box>
 
       <Box marginTop={1} flexDirection="column" flexShrink={0}>
-        {isQuitPromptOpen ? <QuitPrompt /> : footer}
+        {footer}
       </Box>
+
+      {openModal ? (
+        <Box
+          position="absolute"
+          top={0}
+          left={0}
+          width={columns}
+          height={rows}
+          alignItems="center"
+          justifyContent="center"
+        >
+          {openModal}
+        </Box>
+      ) : null}
     </Box>
   );
 }

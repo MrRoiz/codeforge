@@ -31,10 +31,10 @@ runs `pnpm lint` then `pnpm test`. Run lint, typecheck, and test before finishin
 - Generated suites import the solution as `./exercise.ts` and run via Node's **native type
   stripping**, so they must stay erasable (no `enum`, `namespace`, or constructor parameter
   properties). The runner relies on `tsup`'s `removeNodeProtocol: false` to keep `node:test` intact.
-- Only `src/utils/state`, `src/utils/complexity`, `src/utils/cli`, `src/utils/clockDigits`, and
-  `src/utils/growthCurve` have unit tests. There is no test suite for the TUI or for individual
-  exercises.
-- Unit-tested utils live in their own folder with source and test side by side —
+- Only `src/utils/state`, `src/utils/complexity`, `src/utils/cli`, `src/utils/clockDigits`,
+  `src/utils/growthCurve`, and `src/components/ConfirmModal` have unit tests. There is no test suite
+  for the rest of the TUI or for individual exercises.
+- Unit-tested code lives in its own folder with source and test side by side —
   `src/utils/<name>/index.ts` + `src/utils/<name>/index.test.ts` (the `complexity`/`state` pattern),
   imported elsewhere as `@utils/<name>`. Do not use sibling `foo.ts` + `foo.test.ts`.
 - Tests import with a **`.js` extension** (`from './index.js'`) even though the source is `.ts`.
@@ -49,7 +49,10 @@ runs `pnpm lint` then `pnpm test`. Run lint, typecheck, and test before finishin
 - Every screen draws itself in `ScreenFrame` (header, content, optional side panel, key bar). The
   panel is hidden on narrow terminals (`useFrameSize`), so repeat anything essential in the content.
 - Screens and shared components read keys with `useScreenInput`, not Ink's `useInput`, so they stay
-  quiet while the quit prompt is open. Only text inputs and `GlobalKeys` use `useInput` directly.
+  quiet while the quit modal is open. Only `TextInput`, `ConfirmModal` and `GlobalKeys` use
+  `useInput` directly.
+- A question that needs an answer is a `ConfirmModal`, passed to `ScreenFrame` as `modal`. It is the
+  only boxed element.
 - Use only the terminal theme's colors: cyan for keys and selection, green solved/passed, yellow
   medium or needs an answer, red failed/hard, magenta complexity, dim labels.
 - `src/exercises/` — one file per exercise + barrel `index.ts`. `types.ts` defines `Exercise`.

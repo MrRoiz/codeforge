@@ -1,5 +1,4 @@
-import { Prose } from '@components/ui';
-import { Box, type Key, Text } from 'ink';
+import { Box, Text } from 'ink';
 
 /** A key and what it does, e.g. `['t', 'run tests']`. */
 export type KeyHint = [key: string, label: string];
@@ -40,38 +39,6 @@ export function KeyBar({ hints }: { hints: KeyHint[] }) {
     <Box width="100%" justifyContent="space-between" columnGap={3}>
       <KeyRow hints={hints} />
       <KeyLabel hint={QUIT_HINT} />
-    </Box>
-  );
-}
-
-/** The answer a key gives to a `ConfirmPrompt`; null for any other key. */
-export function readAnswer(input: string, key: Key): 'yes' | 'no' | null {
-  if (input === 'y' || input === 'Y') {
-    return 'yes';
-  }
-  if (input === 'n' || input === 'N' || key.escape) {
-    return 'no';
-  }
-  return null;
-}
-
-/** Replaces the footer to confirm an action that can't be taken back. */
-export function ConfirmPrompt({
-  title,
-  description,
-  hints,
-}: {
-  title: string;
-  description: string;
-  hints: KeyHint[];
-}) {
-  return (
-    <Box flexDirection="column">
-      <Text bold color="yellow">
-        {title}
-      </Text>
-      <Prose>{description}</Prose>
-      <KeyRow hints={hints} />
     </Box>
   );
 }

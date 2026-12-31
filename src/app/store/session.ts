@@ -8,9 +8,6 @@ import { atom } from 'jotai';
 /** Which destructive action the user is being asked to confirm. */
 export type ConfirmKind = 'solution' | 'exercise';
 
-/** The answer to a confirmation prompt. */
-export type Decision = 'reset' | 'cancel';
-
 /** The stage a test run is in, surfaced on the running screen. */
 export type RunPhase = 'preparing' | 'testing' | 'analyzing';
 

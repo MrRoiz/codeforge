@@ -78,7 +78,8 @@ pnpm typecheck
 pnpm test
 ```
 
-The unit tests cover the shared utilities, not the TUI or the individual exercises.
+The unit tests cover the shared utilities and the confirmation modal, not the rest of the
+TUI or the individual exercises.
 To verify an exercise, generate it, implement the reference solution, and confirm the
 suite goes green (and red when you break it).
 

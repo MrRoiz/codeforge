@@ -8,7 +8,8 @@ import {
   searchActiveAtom,
   statusAtom,
 } from '@app/store';
-import { ConfirmPrompt, KeyBar, type KeyHint, KeyRow, readAnswer } from '@components/keys';
+import { ConfirmModal } from '@components/ConfirmModal';
+import { KeyBar, type KeyHint, KeyRow } from '@components/keys';
 import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
 import { MARKER_COLUMNS, SELECTED_MARKER } from '@components/Select';
 import { Field, TextInput } from '@components/TextInput';
@@ -110,19 +111,6 @@ export function SettingsView() {
 
   useScreenInput(
     (input, key) => {
-      const answer = readAnswer(input, key);
-      if (answer === 'yes') {
-        resetProgress();
-      }
-      if (answer === 'no') {
-        setMode('browsing');
-      }
-    },
-    { isActive: mode === 'confirming' },
-  );
-
-  useScreenInput(
-    (input, key) => {
       const isMove = key.upArrow || key.downArrow || input === 'k' || input === 'j';
 
       if (isMove) {
@@ -138,27 +126,25 @@ export function SettingsView() {
     { isActive: mode === 'browsing' },
   );
 
-  const renderFooter = () => {
-    if (mode === 'confirming') {
-      return (
-        <ConfirmPrompt
-          title="Reset all your progress?"
-          description={`Clears every attempt, solve, best time and note. Your solutions stay. A backup goes to ${backupsDirLabel()} first.`}
-          hints={[
-            ['y', 'reset everything'],
-            ['n', 'cancel'],
-          ]}
-        />
-      );
-    }
-    if (mode === 'editing') {
-      return <KeyRow hints={EDIT_KEYS} />;
-    }
-    return <KeyBar hints={BROWSE_KEYS[selected]} />;
-  };
+  const confirmReset = (
+    <ConfirmModal
+      title="Reset all your progress?"
+      description={`Clears every attempt, solve, best time and note. Your solutions stay. A backup goes to ${backupsDirLabel()} first.`}
+      acceptLabel="reset everything"
+      declineLabel="cancel"
+      onAccept={resetProgress}
+      onDecline={() => setMode('browsing')}
+    />
+  );
 
   return (
-    <ScreenFrame header={<Breadcrumbs path={['Settings']} />} footer={renderFooter()}>
+    <ScreenFrame
+      header={<Breadcrumbs path={['Settings']} />}
+      footer={
+        mode === 'editing' ? <KeyRow hints={EDIT_KEYS} /> : <KeyBar hints={BROWSE_KEYS[selected]} />
+      }
+      modal={mode === 'confirming' ? confirmReset : null}
+    >
       <Box flexDirection="column" rowGap={2}>
         <SettingItem
           title="Exercises folder"

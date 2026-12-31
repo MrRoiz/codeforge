@@ -2,7 +2,6 @@ import { useAppPersistedState } from '@app/hooks/useAppPersistedState';
 import {
   complexityAtom,
   confirmAtom,
-  type Decision,
   elapsedMsAtom,
   errorAtom,
   exerciseAtom,
@@ -129,7 +128,8 @@ export function useExerciseActions() {
     });
 
   // `s`: start the exercise. If a previous solution is already on disk, ask
-  // before wiping it. The other entry points (`o`, `t`) never reset.
+  // before wiping it: an exercise can only be timed from the stub. The other
+  // entry points (`o`, `t`) never reset.
   const requestStart = async (ex: Exercise) => {
     try {
       // a missing solution file is never dirty
@@ -143,26 +143,15 @@ export function useExerciseActions() {
     await startExercise(ex);
   };
 
-  // Starting the clock on an existing solution isn't allowed — to time an
-  // exercise you must reset it first, so the only options are reset or cancel.
-  const answerReset = (decision: Decision) => {
-    setConfirm(null);
-    if (decision === 'cancel' || !exercise) {
-      return;
-    }
-    void restartExercise(exercise);
-  };
-
   // `x`: clear this exercise's recorded data (kept behind a confirm).
-  const requestResetExercise = () => setConfirm('exercise');
+  const requestResetStats = () => setConfirm('exercise');
 
-  const answerResetExercise = (decision: Decision) => {
+  const resetStats = (ex: Exercise) => {
     setConfirm(null);
-    if (decision === 'cancel' || !exercise) {
-      return;
-    }
-    persistedState.resetExercise(exercise.id);
+    persistedState.resetExercise(ex.id);
   };
+
+  const cancelConfirm = () => setConfirm(null);
 
   // `n`: persist the note the user typed for the open exercise.
   const saveNote = (note: string) => {
@@ -276,9 +265,10 @@ export function useExerciseActions() {
   return {
     openExercise,
     requestStart,
-    answerReset,
-    requestResetExercise,
-    answerResetExercise,
+    restartExercise,
+    requestResetStats,
+    resetStats,
+    cancelConfirm,
     saveNote,
     restartTimer,
     openEditor,

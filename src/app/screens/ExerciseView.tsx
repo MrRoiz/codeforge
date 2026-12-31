@@ -14,6 +14,7 @@ import {
   startedAtAtom,
   startedAtom,
 } from '@app/store';
+import { ConfirmModal } from '@components/ConfirmModal';
 import {
   type ClockReading,
   type ClockStatus,
@@ -21,7 +22,7 @@ import {
   ExerciseSummaryLine,
 } from '@components/ExercisePanel';
 import { ExerciseDetails, ExerciseMeta } from '@components/exercise';
-import { ConfirmPrompt, KeyBar, type KeyHint, readAnswer } from '@components/keys';
+import { KeyBar, type KeyHint } from '@components/keys';
 import { NoteEditor } from '@components/NoteEditor';
 import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
 import { ScrollView } from '@components/ScrollView';
@@ -91,23 +92,6 @@ export function ExerciseView() {
 
   useScreenInput(
     (input, key) => {
-      const answer = readAnswer(input, key);
-      if (!answer) {
-        return;
-      }
-
-      const decision = answer === 'yes' ? 'reset' : 'cancel';
-      if (confirm === 'solution') {
-        actions.answerReset(decision);
-      } else {
-        actions.answerResetExercise(decision);
-      }
-    },
-    { isActive: confirm !== null },
-  );
-
-  useScreenInput(
-    (input, key) => {
       if (!exercise) {
         return;
       }
@@ -128,7 +112,7 @@ export function ExerciseView() {
         actions.restartTimer();
       }
       if (input === 'x') {
-        actions.requestResetExercise();
+        actions.requestResetStats();
       }
       if (input === 'n') {
         setEditingNote(true);
@@ -149,31 +133,35 @@ export function ExerciseView() {
 
   const stat = state.exercises[exercise.id];
 
-  const renderFooter = () => {
+  const renderModal = () => {
     if (confirm === 'solution') {
       return (
-        <ConfirmPrompt
+        <ConfirmModal
           title="Reset your previous solution?"
           description="exercise.ts goes back to the starter stub, then the clock starts."
-          hints={[
-            ['y', 'reset and start'],
-            ['n', 'cancel'],
-          ]}
+          acceptLabel="reset and start"
+          declineLabel="cancel"
+          onAccept={() => void actions.restartExercise(exercise)}
+          onDecline={actions.cancelConfirm}
         />
       );
     }
     if (confirm === 'exercise') {
       return (
-        <ConfirmPrompt
+        <ConfirmModal
           title="Reset this exercise?"
           description={`Clears its attempts, solves, best times and note. Your solution stays. A backup goes to ${backupsDirLabel()} first.`}
-          hints={[
-            ['y', 'reset'],
-            ['n', 'cancel'],
-          ]}
+          acceptLabel="reset"
+          declineLabel="cancel"
+          onAccept={() => actions.resetStats(exercise)}
+          onDecline={actions.cancelConfirm}
         />
       );
     }
+    return null;
+  };
+
+  const renderFooter = () => {
     if (editingNote) {
       return (
         <NoteEditor
@@ -196,6 +184,7 @@ export function ExerciseView() {
       header={<Breadcrumbs path={['Train', exercise.name]} />}
       footer={renderFooter()}
       aside={<ExercisePanel exercise={exercise} stat={stat} clock={clock} />}
+      modal={renderModal()}
     >
       <ExerciseMeta exercise={exercise} />
       {hasAside ? null : <ExerciseSummaryLine stat={stat} clock={clock} />}
