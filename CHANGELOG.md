@@ -1,3 +1,10 @@
+# [2.3.0](https://github.com/MrRoiz/codeforge/compare/v2.2.0...v2.3.0) (2026-12-31)
+
+
+### Features
+
+* **results:** draw how the solution's Big-O grows ([d7a8036](https://github.com/MrRoiz/codeforge/commit/d7a8036442cdcd96ae4bd3507aa25c594cdabf7d))
+
 # [2.2.0](https://github.com/MrRoiz/codeforge/compare/v2.1.1...v2.2.0) (2026-12-31)
 
 
