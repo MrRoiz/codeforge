@@ -1,3 +1,10 @@
+# [2.4.0](https://github.com/MrRoiz/codeforge/compare/v2.3.1...v2.4.0) (2026-12-31)
+
+
+### Features
+
+* **tui:** ask before quitting ([c0760cf](https://github.com/MrRoiz/codeforge/commit/c0760cff62bd54573f4ade93553cf847d9e88c26))
+
 ## [2.3.1](https://github.com/MrRoiz/codeforge/compare/v2.3.0...v2.3.1) (2026-12-31)
 
 
