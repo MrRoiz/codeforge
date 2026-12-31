@@ -37,6 +37,7 @@ function failed(rawError: string): TestRunResult {
 export const ANSI_PATTERN = /\u001b\[[0-9;]*m/g;
 const SOURCE_LOCATION_PATTERN = /\.(ts|js):\d+/;
 const ERROR_PATTERN = /error/i;
+const MAX_ERROR_LINES = 12;
 
 // A file that fails to load (bad syntax, a throwing import, an unsupported TS
 // feature) never produces per-case results, only a cryptic "test failed". Pull
@@ -57,7 +58,7 @@ function cleanStderr(text: string): string | undefined {
   if (start === -1) {
     start = 0;
   }
-  return lines.slice(start, start + 12).join('\n');
+  return lines.slice(start, start + MAX_ERROR_LINES).join('\n');
 }
 
 // Locate a sibling support module: the built `.js` beside dist/index.js, or the

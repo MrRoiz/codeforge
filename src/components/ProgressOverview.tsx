@@ -1,5 +1,5 @@
 import { progressSummaryAtom } from '@app/store';
-import { difficultyColor, difficultyName, ProgressBar } from '@components/ui';
+import { attemptsLabel, difficultyColor, difficultyName, ProgressBar } from '@components/ui';
 import { DIFFICULTIES } from '@exercises/types';
 import { Box, Text } from 'ink';
 import { useAtomValue } from 'jotai';
@@ -18,9 +18,7 @@ export function ProgressOverview({ columns }: { columns: number }) {
         <Text>
           <Text bold>{solved}</Text> of {total} solved
         </Text>
-        <Text dimColor>
-          {attempts} {attempts === 1 ? 'attempt' : 'attempts'}
-        </Text>
+        <Text dimColor>{attemptsLabel(attempts)}</Text>
       </Box>
 
       {DIFFICULTIES.map((difficulty) => {

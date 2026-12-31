@@ -4,7 +4,6 @@ const REGISTRY_URL = 'https://registry.npmjs.org/@mr_roiz%2Fcodeforge/latest';
 const TIMEOUT_MS = 3000;
 
 export interface UpdateInfo {
-  current: string;
   latest: string;
 }
 
@@ -43,7 +42,7 @@ export async function checkForUpdates(): Promise<UpdateInfo | null> {
     if (compareVersions(data.version, pkg.version) <= 0) {
       return null;
     }
-    return { current: pkg.version, latest: data.version };
+    return { latest: data.version };
   } catch {
     return null;
   } finally {

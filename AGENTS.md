@@ -49,13 +49,15 @@ runs `pnpm lint` then `pnpm test`. Run lint, typecheck, and test before finishin
 - Every screen draws itself in `ScreenFrame` (header, content, optional side panel, key bar). The
   panel is hidden on narrow terminals (`useFrameSize`), so repeat anything essential in the content.
 - Screens and shared components read keys with `useScreenInput`, not Ink's `useInput`, so they stay
-  quiet while the quit modal is open. Only `TextInput`, `ConfirmModal` and `GlobalKeys` use
-  `useInput` directly.
+  quiet while the quit modal is open. A component that owns the keyboard (`TextInput`,
+  `ConfirmModal`) uses `useCapturedInput`, which also turns the app-wide keys off.
 - A question that needs an answer is a `ConfirmModal`, passed to `ScreenFrame` as `modal`. It is the
   only boxed element.
 - Use only the terminal theme's colors: cyan for keys and selection, green solved/passed, yellow
   medium or needs an answer, red failed/hard, magenta complexity, dim labels.
 - `src/exercises/` — one file per exercise + barrel `index.ts`. `types.ts` defines `Exercise`.
+- `src/utils/complexity/analyze.ts` loads the TypeScript compiler, half of the startup time. TUI code
+  imports `@utils/complexity/labels`, or `analyze` with a dynamic `import()`; never the barrel.
 - `src/utils/generate.ts` renders `exercise.ts` and the test file. It **never overwrites an existing
   `exercise.ts`** (protects user work) but **always regenerates `exercise.test.ts`**.
 - `src/utils/runTests.ts` spawns `node --test` with the sibling `testReporter` module; under

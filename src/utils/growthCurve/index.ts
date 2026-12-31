@@ -1,4 +1,4 @@
-import { BIG_O, productDegree } from '@utils/complexity';
+import { BIG_O, productDegree } from '@utils/complexity/labels';
 
 // Every curve shares these limits, so the shapes can be compared: work past the
 // top is cut off, which makes a steep class visibly leave the chart.

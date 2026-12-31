@@ -1,5 +1,5 @@
-import { formatDuration } from '@components/ui';
 import { clockDigits } from '@utils/clockDigits';
+import { formatDuration } from '@utils/time';
 import { Box, Text } from 'ink';
 
 /** A time in large digits, with a caption under it. */

@@ -4,7 +4,6 @@ import { isVersionRequest, VERSION } from '@utils/cli';
 import { enterFullScreen, exitFullScreen } from '@utils/screen';
 import { render } from 'ink';
 import { Provider } from 'jotai';
-import React from 'react';
 
 if (isVersionRequest(process.argv.slice(2))) {
   console.log(VERSION);
@@ -18,17 +17,14 @@ if (!process.stdin.isTTY) {
 
 enterFullScreen();
 
-const app = render(React.createElement(Provider, null, React.createElement(App)));
+const app = render(
+  <Provider>
+    <App />
+  </Provider>,
+);
 
-const restore = () => exitFullScreen();
-process.on('exit', restore);
-process.on('SIGINT', () => {
-  restore();
-  process.exit(0);
-});
-process.on('SIGTERM', () => {
-  restore();
-  process.exit(0);
-});
+process.on('exit', exitFullScreen);
+process.on('SIGINT', () => process.exit(0));
+process.on('SIGTERM', () => process.exit(0));
 
-app.waitUntilExit().then(restore);
+app.waitUntilExit().then(exitFullScreen);

@@ -1,22 +1,27 @@
 import { useStdout } from 'ink';
 import { useEffect, useState } from 'react';
 
-export interface TerminalSize {
+interface TerminalSize {
   columns: number;
   rows: number;
 }
 
+// For a terminal that doesn't report its size.
+const FALLBACK_SIZE: TerminalSize = { columns: 80, rows: 24 };
+
+function readSize(stdout: NodeJS.WriteStream): TerminalSize {
+  return {
+    columns: stdout.columns || FALLBACK_SIZE.columns,
+    rows: stdout.rows || FALLBACK_SIZE.rows,
+  };
+}
+
 export function useTerminalSize(): TerminalSize {
   const { stdout } = useStdout();
-  const read = (): TerminalSize => ({
-    columns: stdout.columns || 80,
-    rows: stdout.rows || 24,
-  });
-  const [size, setSize] = useState<TerminalSize>(read);
+  const [size, setSize] = useState(() => readSize(stdout));
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `read` only depends on `stdout`
   useEffect(() => {
-    const onResize = () => setSize(read());
+    const onResize = () => setSize(readSize(stdout));
     stdout.on('resize', onResize);
     return () => {
       stdout.off('resize', onResize);

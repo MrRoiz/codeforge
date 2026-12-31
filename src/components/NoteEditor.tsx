@@ -1,5 +1,6 @@
 import { type KeyHint, KeyRow } from '@components/keys';
 import { Field, TextInput } from '@components/TextInput';
+import { singleLine } from '@components/ui';
 import { MAX_NOTE_LENGTH } from '@utils/state';
 import { Box, Text } from 'ink';
 import { useState } from 'react';
@@ -20,10 +21,7 @@ export function NoteEditor({
   onSave: (note: string) => void;
   onCancel: () => void;
 }) {
-  // a note is one line and capped; collapse any stray whitespace/newlines
-  const [draft, setDraft] = useState(() =>
-    note.replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE_LENGTH),
-  );
+  const [draft, setDraft] = useState(() => singleLine(note).slice(0, MAX_NOTE_LENGTH));
   const isFull = draft.length >= MAX_NOTE_LENGTH;
 
   return (

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { type Confidence, complexityRank } from '@utils/complexity';
+import type { Confidence } from '@utils/complexity/analyze';
+import { complexityRank } from '@utils/complexity/labels';
 import { codeforgeHome, homeRelative } from '@utils/config';
 
 /** Estimated time complexity of a solution, as a small persisted snapshot. */

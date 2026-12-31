@@ -9,6 +9,8 @@ interface ReporterEvent {
   type: string;
   data: {
     name?: string;
+    /** the text of a `test:stderr` event */
+    message?: string;
     details?: {
       type?: string;
       error?: unknown;
@@ -54,7 +56,7 @@ export default async function* reporter(source: AsyncIterable<ReporterEvent>) {
 
   for await (const event of source) {
     if (event.type === 'test:stderr') {
-      const message = (event.data as { message?: string }).message;
+      const { message } = event.data;
       if (message) {
         stderr.push(message);
       }

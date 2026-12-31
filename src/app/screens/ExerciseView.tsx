@@ -10,18 +10,18 @@ import {
   hasContentAtom,
   pathsAtom,
   screenAtom,
-  searchActiveAtom,
   startedAtAtom,
   startedAtom,
 } from '@app/store';
 import { ConfirmModal } from '@components/ConfirmModal';
+import { ExerciseDetails } from '@components/ExerciseDetails';
 import {
   type ClockReading,
   type ClockStatus,
   ExercisePanel,
   ExerciseSummaryLine,
 } from '@components/ExercisePanel';
-import { ExerciseDetails, ExerciseMeta } from '@components/exercise';
+import { ExerciseMeta } from '@components/exercise';
 import { KeyBar, type KeyHint } from '@components/keys';
 import { NoteEditor } from '@components/NoteEditor';
 import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
@@ -30,7 +30,7 @@ import { homeRelative } from '@utils/config';
 import { backupsDirLabel } from '@utils/state';
 import { Box } from 'ink';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const START: KeyHint = ['s', 'start'];
 const RESET_AND_START: KeyHint = ['s', 'reset and start'];
@@ -72,7 +72,6 @@ export function ExerciseView() {
   const confirm = useAtomValue(confirmAtom);
   const state = useAtomValue(appStateAtom);
   const setScreen = useSetAtom(screenAtom);
-  const setSearchActive = useSetAtom(searchActiveAtom);
   const actions = useExerciseActions();
   const { hasAside } = useFrameSize();
   const clock = useClockReading();
@@ -80,13 +79,6 @@ export function ExerciseView() {
   const [showHints, setShowHints] = useState(false);
   const [showTests, setShowTests] = useState(false);
   const [editingNote, setEditingNote] = useState(false);
-
-  // While typing, let TextInput own the keyboard: block the app-wide `q`/`p`
-  // shortcuts, exactly like the exercise-list search does.
-  useEffect(() => {
-    setSearchActive(editingNote);
-    return () => setSearchActive(false);
-  }, [editingNote, setSearchActive]);
 
   const isBrowsing = !editingNote && confirm === null;
 

@@ -1,13 +1,7 @@
 import { useAppPersistedState } from '@app/hooks/useAppPersistedState';
 import { useConfigActions } from '@app/hooks/useConfigActions';
 import { useScreenInput } from '@app/hooks/useScreenInput';
-import {
-  defaultDirAtom,
-  exercisesDirAtom,
-  screenAtom,
-  searchActiveAtom,
-  statusAtom,
-} from '@app/store';
+import { defaultDirAtom, exercisesDirAtom, screenAtom, statusAtom } from '@app/store';
 import { ConfirmModal } from '@components/ConfirmModal';
 import { KeyBar, type KeyHint, KeyRow } from '@components/keys';
 import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
@@ -18,7 +12,7 @@ import { expandPath, homeRelative } from '@utils/config';
 import { backupsDirLabel } from '@utils/state';
 import { Box, Text } from 'ink';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 type Setting = 'folder' | 'reset';
 
@@ -76,19 +70,12 @@ export function SettingsView() {
   const defaultDir = useAtomValue(defaultDirAtom);
   const setScreen = useSetAtom(screenAtom);
   const setStatus = useSetAtom(statusAtom);
-  const setSearchActive = useSetAtom(searchActiveAtom);
   const persistedState = useAppPersistedState();
   const { saveDir } = useConfigActions();
 
   const [selected, setSelected] = useState<Setting>('folder');
   const [mode, setMode] = useState<Mode>('browsing');
   const [draft, setDraft] = useState('');
-
-  // Typing a path or answering the prompt must not trigger the app-wide keys.
-  useEffect(() => {
-    setSearchActive(mode !== 'browsing');
-    return () => setSearchActive(false);
-  }, [mode, setSearchActive]);
 
   const goHome = () => setScreen('menu');
 

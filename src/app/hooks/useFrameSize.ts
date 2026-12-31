@@ -12,7 +12,7 @@ const ASIDE_MIN_COLUMNS = 96;
 // The header and the footer, with the blank row that separates each.
 const HEADER_AND_FOOTER_ROWS = 4;
 
-export interface FrameSize {
+interface FrameSize {
   /** the whole frame, padding included */
   columns: number;
   rows: number;

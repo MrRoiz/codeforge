@@ -58,11 +58,11 @@ function matchBracket(input: string, start: number): number {
   return -1;
 }
 
-/** Recursive-descent parser for JSON with optional unquoted keys and single quotes. */
 const WHITESPACE = /\s/;
 const DIGIT = /[0-9]/;
 const IDENTIFIER_CHAR = /[A-Za-z0-9_$]/;
 
+/** Recursive-descent parser for JSON with optional unquoted keys and single quotes. */
 class LooseParser {
   private i = 0;
 

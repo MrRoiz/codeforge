@@ -5,12 +5,12 @@ import { atom } from 'jotai';
 
 export const appStateAtom = atom<State>(loadState());
 
-export interface DifficultyProgress {
+interface DifficultyProgress {
   solved: number;
   total: number;
 }
 
-export interface ProgressSummary {
+interface ProgressSummary {
   /** exercises with at least one passing solve */
   solved: number;
   /** the whole catalog */

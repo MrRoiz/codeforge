@@ -1,7 +1,8 @@
+import { useCapturedInput } from '@app/hooks/useCapturedInput';
 import { useFrameSize } from '@app/hooks/useFrameSize';
 import { type KeyHint, KeyRow } from '@components/keys';
 import { Prose } from '@components/ui';
-import { Box, Text, useInput } from 'ink';
+import { Box, Text } from 'ink';
 
 const MODAL_COLUMNS = 56;
 // More rows than any modal needs; the box clips the rest.
@@ -47,7 +48,7 @@ export function ConfirmModal({
     ['n', declineLabel],
   ];
 
-  useInput((input, key) => {
+  useCapturedInput((input, key) => {
     const letter = input.toLowerCase();
 
     if (letter === 'y') {

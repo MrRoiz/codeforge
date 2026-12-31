@@ -22,7 +22,5 @@ export function useConfigActions() {
     }
   };
 
-  const clearStatus = () => setStatus(undefined);
-
-  return { saveDir, clearStatus };
+  return { saveDir };
 }

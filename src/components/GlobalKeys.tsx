@@ -1,17 +1,16 @@
-import { confirmAtom, quitPromptOpenAtom, searchActiveAtom } from '@app/store';
+import { keyboardCapturedAtom, quitPromptOpenAtom } from '@app/store';
 import { openRepo } from '@utils/open';
 import { useInput } from 'ink';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 
 /**
  * App-wide shortcuts that work on any screen: `q` asks whether to quit and `p`
  * opens the project repo. Renders nothing (`ScreenFrame` draws the quit modal)
- * and stays off while a screen is capturing text or a modal is open.
+ * and stays off while a text field or a modal owns the keyboard.
  */
 export function GlobalKeys() {
-  const confirm = useAtomValue(confirmAtom);
-  const searchActive = useAtomValue(searchActiveAtom);
-  const [isQuitPromptOpen, setIsQuitPromptOpen] = useAtom(quitPromptOpenAtom);
+  const isKeyboardCaptured = useAtomValue(keyboardCapturedAtom);
+  const setIsQuitPromptOpen = useSetAtom(quitPromptOpenAtom);
 
   useInput(
     (input) => {
@@ -22,7 +21,7 @@ export function GlobalKeys() {
         openRepo();
       }
     },
-    { isActive: !searchActive && !confirm && !isQuitPromptOpen },
+    { isActive: !isKeyboardCaptured },
   );
 
   return null;

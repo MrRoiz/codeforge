@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { type TestContext, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { quitPromptOpenAtom } from '@app/store';
+import { GlobalKeys } from '@components/GlobalKeys';
 import { render } from 'ink';
+import { createStore, Provider } from 'jotai';
 import { createElement, type ReactElement } from 'react';
 import { ConfirmModal } from './index.js';
 
@@ -78,4 +81,17 @@ test('no other key answers', async (t) => {
     await press(key);
   }
   assert.deepEqual(answers, []);
+});
+
+test('q asks to quit, except while a modal is open', async (t) => {
+  const quitPromptAfterQ = async (modal: ReactElement | null) => {
+    const store = createStore();
+    const screen = createElement(Provider, { store }, createElement(GlobalKeys), modal);
+    const press = await renderInTerminal(t, screen);
+    await press('q');
+    return store.get(quitPromptOpenAtom);
+  };
+
+  assert.equal(await quitPromptAfterQ(null), true);
+  assert.equal(await quitPromptAfterQ(recordingModal().modal), false);
 });

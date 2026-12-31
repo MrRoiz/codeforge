@@ -16,7 +16,9 @@ export default defineConfig({
   removeNodeProtocol: false,
   outDir: 'dist',
   clean: true,
-  splitting: false,
+  // keeps the dynamic import of the complexity analyzer in its own file, so the
+  // app starts without loading the TypeScript compiler
+  splitting: true,
   sourcemap: true,
   dts: false,
 });

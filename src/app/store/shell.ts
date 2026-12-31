@@ -7,10 +7,10 @@ export const errorAtom = atom<string | null>(null);
 /** A one-line note shown on the home screen (e.g. after saving settings). */
 export const statusAtom = atom<string | undefined>(undefined);
 
-/** True while a screen is capturing text (settings, search) — gates global keys. */
-export const searchActiveAtom = atom(false);
+/** True while a text field or a modal owns the keyboard; the app-wide keys stay off. */
+export const keyboardCapturedAtom = atom(false);
 
-/** True while the app asks whether to quit; every other key handler stays off. */
+/** True while the app asks whether to quit; the screens' own keys stay off. */
 export const quitPromptOpenAtom = atom(false);
 
 /** The newer published version, once the startup check finds one. */

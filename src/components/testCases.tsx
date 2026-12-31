@@ -7,7 +7,7 @@ const MAX_VALUE_LENGTH = 240;
 const LABEL_COLUMNS = 10;
 
 /** A test result with the definition it ran, when codeforge generated the suite. */
-export interface GradedCase {
+interface GradedCase {
   number: number;
   result: TestCaseResult;
   /** missing for hand-written suites, whose cases only have a name */

@@ -1,13 +1,7 @@
 import { useExerciseActions } from '@app/hooks/useExerciseActions';
 import { useFrameSize } from '@app/hooks/useFrameSize';
 import { useScreenInput } from '@app/hooks/useScreenInput';
-import {
-  appStateAtom,
-  difficultyAtom,
-  filteredExercisesAtom,
-  screenAtom,
-  searchActiveAtom,
-} from '@app/store';
+import { appStateAtom, difficultyAtom, filteredExercisesAtom, screenAtom } from '@app/store';
 import { DifficultyTabs, neighborChoice } from '@components/DifficultyTabs';
 import { ExercisePreview } from '@components/exercise';
 import { KeyBar, type KeyHint, KeyRow } from '@components/keys';
@@ -19,7 +13,7 @@ import { exercises } from '@exercises';
 import type { Exercise } from '@exercises/types';
 import { Box, Text } from 'ink';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const SOLVED_COLUMNS = 2;
 const DIFFICULTY_COLUMNS = 9;
@@ -86,7 +80,6 @@ export function ExerciseList() {
   const [difficulty, setDifficulty] = useAtom(difficultyAtom);
   const difficultyExercises = useAtomValue(filteredExercisesAtom);
   const state = useAtomValue(appStateAtom);
-  const setSearchActive = useSetAtom(searchActiveAtom);
   const setScreen = useSetAtom(screenAtom);
   const { openExercise } = useExerciseActions();
   const { contentRows } = useFrameSize();
@@ -94,11 +87,6 @@ export function ExerciseList() {
   const [highlighted, setHighlighted] = useState<Exercise>(difficultyExercises[0]);
   const [isSearching, setIsSearching] = useState(false);
   const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    setSearchActive(isSearching);
-    return () => setSearchActive(false);
-  }, [isSearching, setSearchActive]);
 
   const shown = isSearching ? searchExercises(query) : difficultyExercises;
   const hasMixedDifficulties = isSearching || difficulty === 'all';

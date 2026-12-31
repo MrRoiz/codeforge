@@ -17,7 +17,6 @@ import {
   startedAtom,
 } from '@app/store';
 import type { Exercise } from '@exercises/types';
-import { analyzeSolutionComplexity } from '@utils/complexity';
 import {
   ensureGenerated,
   exerciseDir,
@@ -28,6 +27,7 @@ import {
 } from '@utils/generate';
 import {
   drainStdin,
+  type EditorCommand,
   isTerminalEditor,
   launchDetached,
   launchInForeground,
@@ -131,14 +131,9 @@ export function useExerciseActions() {
   // before wiping it: an exercise can only be timed from the stub. The other
   // entry points (`o`, `t`) never reset.
   const requestStart = async (ex: Exercise) => {
-    try {
-      // a missing solution file is never dirty
-      if (await isDirty(ex, exercisesDir)) {
-        setConfirm('solution');
-        return;
-      }
-    } catch {
-      // fall through to a plain start
+    if (await isDirty(ex, exercisesDir)) {
+      setConfirm('solution');
+      return;
     }
     await startExercise(ex);
   };
@@ -166,9 +161,24 @@ export function useExerciseActions() {
     setElapsedMs(null);
   };
 
+  // Terminal editors need the real TTY: pause Ink, leave the alternate screen and
+  // hand the terminal over, then reclaim both once the editor exits.
+  const editInTerminal = async (editor: EditorCommand, file: string) => {
+    const suspension = await suspendTerminal();
+    exitFullScreen();
+    try {
+      await launchInForeground(editor, file);
+    } finally {
+      // Keystrokes buffered while the editor had the terminal (e.g. a repeated
+      // `o`) would otherwise be replayed on resume and reopen it.
+      drainStdin();
+      enterFullScreen();
+      await suspension.resume();
+    }
+  };
+
   // Opening in the editor makes sure the files exist (never overwriting a
-  // solution), then launches the exercise file in the user's editor. Terminal
-  // editors take over the TTY while the TUI is suspended; GUI editors detach.
+  // solution), then launches the exercise file in the user's editor.
   const openingEditor = useRef(false);
   const openEditor = async (ex: Exercise) => {
     if (openingEditor.current) {
@@ -190,20 +200,7 @@ export function useExerciseActions() {
       setError(null);
       const editor = resolveEditor();
       if (editor && isTerminalEditor(editor.command)) {
-        // Terminal editors need the real TTY. Suspend Ink (pause input/render),
-        // drop out of codeforge's alternate screen, hand the terminal over, then
-        // reclaim both once the editor exits.
-        const suspension = await suspendTerminal();
-        exitFullScreen();
-        try {
-          await launchInForeground(editor, generated.exerciseFile);
-        } finally {
-          // Keystrokes buffered while the editor had the terminal (e.g. a
-          // repeated `o`) would otherwise be replayed on resume and reopen it.
-          drainStdin();
-          enterFullScreen();
-          await suspension.resume();
-        }
+        await editInTerminal(editor, generated.exerciseFile);
       } else {
         launchDetached(editor, generated.exerciseFile);
       }
@@ -229,33 +226,38 @@ export function useExerciseActions() {
         setError(String(err));
       }
       setRunPhase('testing');
-      const r = await runTests(exerciseDir(ex.id, exercisesDir));
+      const result = await runTests(exerciseDir(ex.id, exercisesDir));
+      const finishedAt = Date.now();
+      setResult(result);
+
       setRunPhase('analyzing');
-      setResult(r);
       // the file has been edited by now — refresh so the "content exists" notice
       // reflects reality
       setHasContent(await isDirty(ex, exercisesDir));
-      const cx = await analyzeSolutionComplexity(ex, exercisesDir);
-      setComplexity(cx);
-      // running tests never starts or resets the clock; only 's' and 'r' do.
-      // The state is the source of truth: progress is recorded only while the
-      // clock is running, and a solve is counted whenever a timed run passes.
-      const timed = startedAt !== null;
-      const ms = r.passed && timed ? Date.now() - startedAt : null;
-      if (timed) {
+      const { analyzeSolutionComplexity } = await import('@utils/complexity/analyze');
+      const complexity = await analyzeSolutionComplexity(ex, exercisesDir);
+      setComplexity(complexity);
+
+      // Running tests never starts or resets the clock; only `s` and `r` do.
+      // Progress is recorded only while it is running, and a passing run stops it.
+      const isTimed = startedAt !== null;
+      const elapsedMs = result.passed && isTimed ? finishedAt - startedAt : null;
+      if (isTimed) {
         persistedState.recordAttempt(ex.id);
-        if (r.passed) {
-          persistedState.recordSolve(ex.id, {
-            elapsedMs: ms,
-            complexity: cx ? { label: cx.label, confidence: cx.confidence } : undefined,
-          });
-        }
       }
-      // solving stops the clock — the final time is frozen in `elapsedMs`
-      if (r.passed) {
+      if (isTimed && result.passed) {
+        persistedState.recordSolve(ex.id, {
+          elapsedMs,
+          complexity: complexity && {
+            label: complexity.label,
+            confidence: complexity.confidence,
+          },
+        });
+      }
+      if (result.passed) {
         setStartedAt(null);
       }
-      setElapsedMs(ms);
+      setElapsedMs(elapsedMs);
       setScreen('results');
     } finally {
       setRunPhase(null);

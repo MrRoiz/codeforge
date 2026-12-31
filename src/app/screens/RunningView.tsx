@@ -4,8 +4,9 @@ import { exerciseAtom, type RunPhase, runPhaseAtom, startedAtAtom } from '@app/s
 import { Clock } from '@components/Clock';
 import { ExerciseMeta } from '@components/exercise';
 import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
-import { formatDuration, Prose } from '@components/ui';
+import { Prose } from '@components/ui';
 import type { Exercise } from '@exercises/types';
+import { formatDuration } from '@utils/time';
 import { Box, Text } from 'ink';
 import { useAtomValue } from 'jotai';
 import { useEffect, useState } from 'react';

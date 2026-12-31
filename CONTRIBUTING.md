@@ -106,6 +106,7 @@ src/
     runTests.ts      spawns an isolated node:test run, returns JSON results
     testReporter.ts  collects node:test results into the JSON the TUI reads
     state/           progress + notes persistence (state.json)
+    complexity/      the Big-O estimate (analyze.ts) and its labels (labels.ts)
     clockDigits/     the large clock digits
     growthCurve/     the Big-O curve on the results screen
   app/               TUI screens (Ink + React)

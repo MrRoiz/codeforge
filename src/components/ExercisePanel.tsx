@@ -1,9 +1,10 @@
 import { Clock } from '@components/Clock';
 import { ExerciseFacts } from '@components/exercise';
 import { KeyLabel } from '@components/keys';
-import { formatDuration, Prose, truncateNote } from '@components/ui';
+import { attemptsLabel, Prose, truncateNote } from '@components/ui';
 import type { Exercise } from '@exercises/types';
 import type { ExerciseStat } from '@utils/state';
+import { formatDuration } from '@utils/time';
 import { Box, Text } from 'ink';
 
 /**
@@ -98,11 +99,7 @@ export function ExerciseSummaryLine({ stat, clock }: { stat?: ExerciseStat; cloc
   return (
     <Box columnGap={3} flexWrap="wrap" flexShrink={0}>
       <ClockSummary clock={clock} />
-      {attempts > 0 ? (
-        <Text dimColor>
-          {attempts} {attempts === 1 ? 'attempt' : 'attempts'}
-        </Text>
-      ) : null}
+      {attempts > 0 ? <Text dimColor>{attemptsLabel(attempts)}</Text> : null}
       {bestTimeMs == null ? null : <Text dimColor>best {formatDuration(bestTimeMs)}</Text>}
       {hasStats(stat) ? <KeyLabel hint={['x', 'reset']} /> : null}
     </Box>

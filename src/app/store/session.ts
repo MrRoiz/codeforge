@@ -1,12 +1,12 @@
 import type { Exercise } from '@exercises/types';
-import type { ComplexityResult } from '@utils/complexity';
+import type { ComplexityResult } from '@utils/complexity/analyze';
 import type { GeneratedPaths } from '@utils/generate';
 import type { TestRunResult } from '@utils/runTests';
 import type { SolveStanding } from '@utils/state';
 import { atom } from 'jotai';
 
 /** Which destructive action the user is being asked to confirm. */
-export type ConfirmKind = 'solution' | 'exercise';
+type ConfirmKind = 'solution' | 'exercise';
 
 /** The stage a test run is in, surfaced on the running screen. */
 export type RunPhase = 'preparing' | 'testing' | 'analyzing';
