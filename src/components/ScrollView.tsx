@@ -1,4 +1,5 @@
-import { Box, type DOMElement, measureElement, Text, useInput } from 'ink';
+import { useScreenInput } from '@app/hooks/useScreenInput';
+import { Box, type DOMElement, measureElement, Text } from 'ink';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 interface Props {
@@ -46,7 +47,7 @@ export function ScrollView({ children, isActive = true }: Props) {
 
   const scrollTo = (next: number) => setOffset(Math.max(0, Math.min(maxOffset, next)));
 
-  useInput(
+  useScreenInput(
     (input, key) => {
       if (maxOffset === 0) {
         return;

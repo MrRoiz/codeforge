@@ -1,5 +1,6 @@
 import { useExerciseActions } from '@app/hooks/useExerciseActions';
 import { useFrameSize } from '@app/hooks/useFrameSize';
+import { useScreenInput } from '@app/hooks/useScreenInput';
 import {
   appStateAtom,
   difficultyAtom,
@@ -16,7 +17,7 @@ import { TextInput } from '@components/TextInput';
 import { DifficultyLabel } from '@components/ui';
 import { exercises } from '@exercises';
 import type { Exercise } from '@exercises/types';
-import { Box, Text, useInput } from 'ink';
+import { Box, Text } from 'ink';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useState } from 'react';
 
@@ -107,7 +108,7 @@ export function ExerciseList() {
     setQuery('');
   };
 
-  useInput(
+  useScreenInput(
     (input, key) => {
       if (key.escape) {
         setScreen('menu');

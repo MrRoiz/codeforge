@@ -1,5 +1,6 @@
 import { useAppPersistedState } from '@app/hooks/useAppPersistedState';
 import { useConfigActions } from '@app/hooks/useConfigActions';
+import { useScreenInput } from '@app/hooks/useScreenInput';
 import {
   defaultDirAtom,
   exercisesDirAtom,
@@ -7,14 +8,14 @@ import {
   searchActiveAtom,
   statusAtom,
 } from '@app/store';
-import { ConfirmPrompt, KeyBar, type KeyHint, KeyRow } from '@components/keys';
+import { ConfirmPrompt, KeyBar, type KeyHint, KeyRow, readAnswer } from '@components/keys';
 import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
 import { MARKER_COLUMNS, SELECTED_MARKER } from '@components/Select';
 import { Field, TextInput } from '@components/TextInput';
 import { Prose } from '@components/ui';
 import { expandPath, homeRelative } from '@utils/config';
 import { backupsDirLabel } from '@utils/state';
-import { Box, Text, useInput } from 'ink';
+import { Box, Text } from 'ink';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { type ReactNode, useEffect, useState } from 'react';
 
@@ -107,18 +108,20 @@ export function SettingsView() {
     goHome();
   };
 
-  useInput(
+  useScreenInput(
     (input, key) => {
-      if (input === 'y' || input === 'Y') {
+      const answer = readAnswer(input, key);
+      if (answer === 'yes') {
         resetProgress();
-      } else if (input === 'n' || input === 'N' || key.escape) {
+      }
+      if (answer === 'no') {
         setMode('browsing');
       }
     },
     { isActive: mode === 'confirming' },
   );
 
-  useInput(
+  useScreenInput(
     (input, key) => {
       const isMove = key.upArrow || key.downArrow || input === 'k' || input === 'j';
 

@@ -10,5 +10,8 @@ export const statusAtom = atom<string | undefined>(undefined);
 /** True while a screen is capturing text (settings, search) — gates global keys. */
 export const searchActiveAtom = atom(false);
 
+/** True while the app asks whether to quit; the prompt replaces the footer. */
+export const quitPromptOpenAtom = atom(false);
+
 /** The newer published version, once the startup check finds one. */
 export const updateInfoAtom = atom<UpdateInfo | null>(null);

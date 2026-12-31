@@ -48,6 +48,8 @@ runs `pnpm lint` then `pnpm test`. Run lint, typecheck, and test before finishin
 - `src/app/` — screens, action hooks, Jotai atoms. `src/components/` — shared Ink UI.
 - Every screen draws itself in `ScreenFrame` (header, content, optional side panel, key bar). The
   panel is hidden on narrow terminals (`useFrameSize`), so repeat anything essential in the content.
+- Screens and shared components read keys with `useScreenInput`, not Ink's `useInput`, so they stay
+  quiet while the quit prompt is open. Only text inputs and `GlobalKeys` use `useInput` directly.
 - Use only the terminal theme's colors: cyan for keys and selection, green solved/passed, yellow
   medium or needs an answer, red failed/hard, magenta complexity, dim labels.
 - `src/exercises/` — one file per exercise + barrel `index.ts`. `types.ts` defines `Exercise`.

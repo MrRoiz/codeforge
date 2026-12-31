@@ -1,6 +1,7 @@
 import { useElapsed } from '@app/hooks/useElapsed';
 import { useExerciseActions } from '@app/hooks/useExerciseActions';
 import { useFrameSize } from '@app/hooks/useFrameSize';
+import { useScreenInput } from '@app/hooks/useScreenInput';
 import {
   complexityAtom,
   elapsedMsAtom,
@@ -21,7 +22,7 @@ import { type FactRow, Facts, formatDuration, ProgressBar, Prose } from '@compon
 import type { Exercise } from '@exercises/types';
 import { pickQuote } from '@utils/quotes';
 import type { TestRunResult } from '@utils/runTests';
-import { Box, Text, useInput } from 'ink';
+import { Box, Text } from 'ink';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useState } from 'react';
 
@@ -202,7 +203,7 @@ export function ResultsView() {
   const facts = useRunFacts();
   const [quote] = useState(() => pickQuote());
 
-  useInput((input, key) => {
+  useScreenInput((input, key) => {
     if (!exercise) {
       return;
     }

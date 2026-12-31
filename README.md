@@ -113,7 +113,7 @@ can't be piped).
 | `x` | Reset this exercise's stats and note |
 | `p` | Open the project on GitHub |
 | `esc` | Back |
-| `q` | Quit |
+| `q` | Quit, after asking |
 
 ## Good to know
 

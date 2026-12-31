@@ -1,6 +1,7 @@
 import { useElapsed } from '@app/hooks/useElapsed';
 import { useExerciseActions } from '@app/hooks/useExerciseActions';
 import { useFrameSize } from '@app/hooks/useFrameSize';
+import { useScreenInput } from '@app/hooks/useScreenInput';
 import {
   appStateAtom,
   confirmAtom,
@@ -20,13 +21,13 @@ import {
   ExerciseSummaryLine,
 } from '@components/ExercisePanel';
 import { ExerciseDetails, ExerciseMeta } from '@components/exercise';
-import { ConfirmPrompt, KeyBar, type KeyHint } from '@components/keys';
+import { ConfirmPrompt, KeyBar, type KeyHint, readAnswer } from '@components/keys';
 import { NoteEditor } from '@components/NoteEditor';
 import { Breadcrumbs, ScreenFrame } from '@components/ScreenFrame';
 import { ScrollView } from '@components/ScrollView';
 import { homeRelative } from '@utils/config';
 import { backupsDirLabel } from '@utils/state';
-import { Box, useInput } from 'ink';
+import { Box } from 'ink';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useState } from 'react';
 
@@ -88,15 +89,14 @@ export function ExerciseView() {
 
   const isBrowsing = !editingNote && confirm === null;
 
-  useInput(
+  useScreenInput(
     (input, key) => {
-      const isYes = input === 'y' || input === 'Y';
-      const isNo = input === 'n' || input === 'N' || key.escape;
-      if (!isYes && !isNo) {
+      const answer = readAnswer(input, key);
+      if (!answer) {
         return;
       }
 
-      const decision = isYes ? 'reset' : 'cancel';
+      const decision = answer === 'yes' ? 'reset' : 'cancel';
       if (confirm === 'solution') {
         actions.answerReset(decision);
       } else {
@@ -106,7 +106,7 @@ export function ExerciseView() {
     { isActive: confirm !== null },
   );
 
-  useInput(
+  useScreenInput(
     (input, key) => {
       if (!exercise) {
         return;

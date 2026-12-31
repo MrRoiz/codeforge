@@ -1,4 +1,5 @@
-import { Box, Text, useInput } from 'ink';
+import { useScreenInput } from '@app/hooks/useScreenInput';
+import { Box, Text } from 'ink';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export interface SelectItem<T> {
@@ -81,7 +82,7 @@ export function Select<T>({
     }
   };
 
-  useInput((input, key) => {
+  useScreenInput((input, key) => {
     const previousInput = lastInput.current;
     lastInput.current = input;
 

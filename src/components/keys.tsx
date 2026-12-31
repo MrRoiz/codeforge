@@ -1,5 +1,5 @@
 import { Prose } from '@components/ui';
-import { Box, Text } from 'ink';
+import { Box, type Key, Text } from 'ink';
 
 /** A key and what it does, e.g. `['t', 'run tests']`. */
 export type KeyHint = [key: string, label: string];
@@ -44,7 +44,18 @@ export function KeyBar({ hints }: { hints: KeyHint[] }) {
   );
 }
 
-/** Replaces the footer to confirm a destructive action. */
+/** The answer a key gives to a `ConfirmPrompt`; null for any other key. */
+export function readAnswer(input: string, key: Key): 'yes' | 'no' | null {
+  if (input === 'y' || input === 'Y') {
+    return 'yes';
+  }
+  if (input === 'n' || input === 'N' || key.escape) {
+    return 'no';
+  }
+  return null;
+}
+
+/** Replaces the footer to confirm an action that can't be taken back. */
 export function ConfirmPrompt({
   title,
   description,
