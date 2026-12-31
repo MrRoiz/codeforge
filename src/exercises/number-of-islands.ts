@@ -77,6 +77,17 @@ export const numberOfIslands: Exercise = {
         ],
         expected: 5,
       },
+      // one island that is only connected by going down, left and back up
+      {
+        input: [
+          [
+            ['0', '0', '1'],
+            ['1', '0', '1'],
+            ['1', '1', '1'],
+          ],
+        ],
+        expected: 1,
+      },
     ],
   },
 };

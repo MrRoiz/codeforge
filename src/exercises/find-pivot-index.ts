@@ -38,6 +38,10 @@ export const findPivotIndex: Exercise = {
       { input: [[1]], expected: 0 },
       { input: [[1, 2]], expected: -1 },
       { input: [[-1, -1, -1, 0, 1, 1]], expected: 0 },
+      // every index works: the leftmost wins
+      { input: [[0, 0]], expected: 0 },
+      // the pivot is the last index
+      { input: [[1, -1, 4]], expected: 2 },
     ],
   },
 };

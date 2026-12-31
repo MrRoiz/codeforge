@@ -43,6 +43,7 @@ export const representativeLeadAssignment: Exercise = {
     'Assigning a lead increments the chosen representative\u2019s counter, which changes its remaining room for the next lead',
     'Re-select the best representative per lead: most remaining room, then higher priority, then input order',
     'When no representative has any remaining room, emit null for that lead',
+    'Checking everyone for each lead is O(n * m); a heap ordered by the same rules finds the best in O(log n)',
   ],
   tests: {
     cases: [
@@ -152,6 +153,8 @@ export const representativeLeadAssignment: Exercise = {
         ],
         expected: ['b', 'a', 'c', 'b'],
       },
+      // there is nobody to assign
+      { input: [[], ['l1']], expected: [null] },
     ],
   },
   stub: `interface Representative {

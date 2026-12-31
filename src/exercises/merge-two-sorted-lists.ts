@@ -102,6 +102,19 @@ describe('Merge Two Sorted Lists', () => {
     const merged = mergeTwoLists(build([-5, -2, 3]), build([-4, -1, 10]));
     assert.deepStrictEqual(toArray(merged), [-5, -4, -2, -1, 3, 10]);
   });
+
+  it('case 7: reuses the existing nodes', () => {
+    const list1 = build([1, 3]);
+    const list2 = build([2, 4]);
+    const nodes = new Set([list1, list1?.next, list2, list2?.next]);
+
+    let node = mergeTwoLists(list1, list2);
+    while (node) {
+      assert.ok(nodes.delete(node), 'node ' + node.val + ' is new or repeated');
+      node = node.next;
+    }
+    assert.strictEqual(nodes.size, 0);
+  });
 });`,
     cases: [],
   },

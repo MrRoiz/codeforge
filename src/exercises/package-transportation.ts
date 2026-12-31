@@ -8,7 +8,7 @@ export const packageTransportation: Exercise = {
   type: 'Greedy + Sorting',
   time: '20-25 min',
   description:
-    'A logistics fleet ships packages with n trucks, each with an initial capacity. A truck can carry a package only if the package weight is at most the truck\u2019s current capacity; after a delivery, that truck\u2019s capacity is halved (rounded down) and it may be reused. Given truckCapacities and packageWeights, determine whether every package can be shipped. Return 1 if possible, 0 otherwise.',
+    'A logistics fleet ships packages with n trucks, each with an initial capacity. A truck can carry a package only if the package weight is at most the truck\u2019s current capacity; after a delivery, that truck\u2019s capacity is halved (rounded down) and it may be reused. Given truckCapacities and packageWeights, determine whether every package can be shipped, in any order. Return 1 if possible, 0 otherwise.',
   examples: [
     {
       input: 'truckCapacities = [3, 5], packageWeights = [3, 2, 1]',
@@ -38,7 +38,7 @@ export const packageTransportation: Exercise = {
   hints: [
     'This is a greedy scheduling problem — the order you process packages matters.',
     'Process packages in descending order of weight so the heavy packages get first pick of the big trucks.',
-    'For each package, use the smallest truck that can still carry it (best-fit); never burn a bigger truck when a smaller one works.',
+    'Give each package to the truck with the most capacity left: if that one cannot carry it, none can. A max-heap finds it in O(log n).',
     'A truck is reusable: after a delivery, halve its capacity (floor) and keep it in the pool while it still fits something.',
   ],
   tests: {
@@ -91,6 +91,8 @@ export const packageTransportation: Exercise = {
       { input: [[7], [7]], expected: 1 },
       { input: [[1000000000], [500000000, 250000000, 125000000]], expected: 1 },
       { input: [[8], [8, 4, 2, 1]], expected: 1 },
+      // sort() without a comparator puts 10 before 9
+      { input: [[19], [9, 10]], expected: 1 },
     ],
   },
 };

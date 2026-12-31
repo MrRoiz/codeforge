@@ -39,6 +39,10 @@ export const singleNumber: Exercise = {
       { input: [[4, 1, 2, 1, 2]], expected: 4 },
       { input: [[1]], expected: 1 },
       { input: [[7, 3, 5, 7, 3, 5, 9]], expected: 9 },
+      // the answer is 0
+      { input: [[-3, 0, -3]], expected: 0 },
+      // the answer is negative
+      { input: [[5, -7, 5]], expected: -7 },
     ],
   },
 };

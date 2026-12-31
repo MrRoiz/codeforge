@@ -37,6 +37,8 @@ export const palindromeNumber: Exercise = {
       { input: [0], expected: true },
       { input: [12321], expected: true },
       { input: [1000021], expected: false },
+      // an even number of digits
+      { input: [1221], expected: true },
     ],
   },
 };

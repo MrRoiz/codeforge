@@ -38,6 +38,8 @@ export const longestCommonPrefix: Exercise = {
       { input: [['a']], expected: 'a' },
       { input: [['abc', 'abc', 'abc']], expected: 'abc' },
       { input: [['ab', 'abc', 'abcd']], expected: 'ab' },
+      // only the middle word differs, and only in its first letter
+      { input: [['abcd', 'xbcd', 'abcd']], expected: '' },
     ],
   },
 };

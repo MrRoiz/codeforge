@@ -37,6 +37,8 @@ export const validPalindrome: Exercise = {
       { input: ['0P'], expected: false },
       { input: ['a'], expected: true },
       { input: ['Was it a car or a cat I saw?'], expected: true },
+      // an underscore is not alphanumeric, although \w matches it
+      { input: ['ab_a'], expected: true },
     ],
   },
 };

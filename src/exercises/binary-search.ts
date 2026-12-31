@@ -32,7 +32,7 @@ export const binarySearch: Exercise = {
     'Keep a low and high bound of the search range',
     'Compute the middle index and compare nums[mid] with target',
     'Halve the range each iteration based on the comparison',
-    'Avoid overflow using mid = low + (high - low) / 2',
+    'Round the middle down to get an index: mid = Math.floor((low + high) / 2)',
   ],
   tests: {
     cases: [
@@ -43,6 +43,8 @@ export const binarySearch: Exercise = {
       { input: [[1, 2, 3, 4, 5], 1], expected: 0 },
       { input: [[1, 2, 3, 4, 5], 5], expected: 4 },
       { input: [[1, 2, 3, 4, 5], 3], expected: 2 },
+      // bigger than every number
+      { input: [[1, 3, 5], 9], expected: -1 },
     ],
   },
 };

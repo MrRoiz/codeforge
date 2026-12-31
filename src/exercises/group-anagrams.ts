@@ -64,6 +64,14 @@ export const groupAnagrams: Exercise = {
         expected: [['ddddddddddg'], ['dgggggggggg']],
         sorted: true,
       },
+      // letter counts joined without a separator look the same
+      {
+        input: [['bdddddddddd', 'bbbbbbbbbbc']],
+        expected: [['bdddddddddd'], ['bbbbbbbbbbc']],
+        sorted: true,
+      },
+      // different letters whose codes add up to the same
+      { input: [['ad', 'bc']], expected: [['ad'], ['bc']], sorted: true },
     ],
   },
 };

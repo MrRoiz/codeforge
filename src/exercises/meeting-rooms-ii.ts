@@ -92,6 +92,18 @@ export const meetingRoomsII: Exercise = {
         ],
         expected: 1,
       },
+      // the free room is not the one used last
+      {
+        input: [
+          [
+            [1, 10],
+            [2, 3],
+            [4, 12],
+            [11, 13],
+          ],
+        ],
+        expected: 2,
+      },
     ],
   },
 };

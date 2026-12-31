@@ -43,6 +43,8 @@ export const longestConsecutive: Exercise = {
       { input: [[9, 1, 4, 7, 3, -1, 0, 5, 8, -1, 6]], expected: 7 },
       { input: [[10, 11, 12, 13]], expected: 4 },
       { input: [[5, 5, 5]], expected: 1 },
+      // the run crosses zero
+      { input: [[-3, 5, -1, 0, -2]], expected: 4 },
     ],
   },
 };

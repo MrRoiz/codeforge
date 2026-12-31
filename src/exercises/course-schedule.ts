@@ -142,6 +142,18 @@ export const courseSchedule: Exercise = {
         ],
         expected: true,
       },
+      // the cycle cannot be reached from course 0
+      {
+        input: [
+          4,
+          [
+            [2, 1],
+            [3, 2],
+            [1, 3],
+          ],
+        ],
+        expected: false,
+      },
     ],
   },
 };

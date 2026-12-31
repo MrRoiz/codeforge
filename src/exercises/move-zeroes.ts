@@ -38,6 +38,8 @@ export const moveZeroes: Exercise = {
       { input: [[0, 0, 1]], expected: [1, 0, 0] },
       { input: [[1, 2, 3]], expected: [1, 2, 3] },
       { input: [[0, 0, 0]], expected: [0, 0, 0] },
+      // the other numbers are not in order, and one is negative
+      { input: [[4, 0, -2, 0, 1]], expected: [4, -2, 1, 0, 0] },
     ],
   },
 };

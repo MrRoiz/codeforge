@@ -72,6 +72,28 @@ export const uniquePathsII: Exercise = {
         ],
         expected: 6,
       },
+      // an obstacle on the edge also blocks the cells after it
+      {
+        input: [
+          [
+            [0, 0],
+            [0, 0],
+            [1, 0],
+            [0, 0],
+          ],
+        ],
+        expected: 2,
+      },
+      // an obstacle on the last cell
+      {
+        input: [
+          [
+            [0, 0],
+            [0, 1],
+          ],
+        ],
+        expected: 0,
+      },
     ],
   },
 };

@@ -39,6 +39,12 @@ export const validAnagram: Exercise = {
       { input: ['a', 'b'], expected: false },
       { input: ['ab', 'a'], expected: false },
       { input: ['listen', 'silent'], expected: true },
+      // same letters and length, different counts
+      { input: ['aab', 'abb'], expected: false },
+      // t has a letter left over
+      { input: ['a', 'ab'], expected: false },
+      // different letters whose codes add up to the same
+      { input: ['ad', 'bc'], expected: false },
     ],
   },
 };

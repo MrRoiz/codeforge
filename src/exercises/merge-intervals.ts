@@ -8,7 +8,7 @@ export const mergeIntervals: Exercise = {
   type: 'Arrays + Sorting',
   time: '25-35 min',
   description:
-    'Given an array of intervals where intervals[i] = [start, end], merge all overlapping intervals and return an array of the non-overlapping intervals that cover all the intervals in the input.',
+    'Given an array of intervals where intervals[i] = [start, end], merge all overlapping intervals and return an array of the non-overlapping intervals that cover all the intervals in the input, sorted by start.',
   examples: [
     {
       input: 'intervals = [[1,3],[2,6],[8,10],[15,18]]',
@@ -99,6 +99,17 @@ export const mergeIntervals: Exercise = {
           [0, 0],
           [1, 4],
         ],
+      },
+      // the first interval covers all the others
+      {
+        input: [
+          [
+            [1, 10],
+            [2, 3],
+            [4, 5],
+          ],
+        ],
+        expected: [[1, 10]],
       },
     ],
   },

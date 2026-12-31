@@ -8,7 +8,7 @@ export const ticketItineraryReconstruction: Exercise = {
   type: 'Hash Map + Graph',
   time: '20-25 min',
   description:
-    'You have ticket pairs [from, to] shuffled out of order. Exactly one city appears only as a departure (the start) and one only as an arrival (the end). Rebuild and return the full itinerary as a list of cities. Tickets form a single valid path with no duplicates.',
+    'You have ticket pairs [from, to] shuffled out of order. Exactly one city appears only as a departure (the start) and one only as an arrival (the end). Rebuild and return the full itinerary as a list of cities. The tickets form a single path that visits each city once.',
   examples: [
     {
       input: 'tickets = [["MUC","LHR"],["JFK","MUC"],["SFO","SJC"],["LHR","SFO"]]',
@@ -18,7 +18,7 @@ export const ticketItineraryReconstruction: Exercise = {
   constraints: [
     '1 <= tickets.length <= 10^4',
     'Cities are non-empty strings',
-    'The route is a single valid path',
+    'The route is a single path and no city repeats',
   ],
   functionSignature: 'export function reconstructItinerary(tickets: string[][]): string[]',
   hints: [

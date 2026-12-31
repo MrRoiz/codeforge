@@ -38,6 +38,10 @@ export const minimumWindowSubstring: Exercise = {
       { input: ['a', 'b'], expected: '' },
       { input: ['abc', 'c'], expected: 'c' },
       { input: ['bdab', 'ab'], expected: 'ab' },
+      // "abc" is long enough but has a single a
+      { input: ['abccaab', 'aab'], expected: 'aab' },
+      // upper and lower case are different letters
+      { input: ['abA', 'A'], expected: 'A' },
     ],
   },
 };

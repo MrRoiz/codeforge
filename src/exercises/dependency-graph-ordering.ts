@@ -77,6 +77,11 @@ describe('Dependency Graph Ordering', () => {
     const deps = [[3, 1], [3, 2], [1, 0], [2, 0]];
     assert.strictEqual(isValidOrder(4, deps, findOrder(4, deps)), true);
   });
+
+  it('case 8: the only valid order is not the numeric one', () => {
+    const deps = [[0, 2], [0, 1], [1, 2]];
+    assert.deepStrictEqual(findOrder(3, deps), [2, 1, 0]);
+  });
 });`,
     cases: [],
   },

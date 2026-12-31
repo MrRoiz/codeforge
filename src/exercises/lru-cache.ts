@@ -79,7 +79,6 @@ describe('LRU Cache', () => {
     cache.put(1, 1);
     cache.put(2, 2);
     cache.put(1, 10); // key 1 becomes most recently used
-    assert.strictEqual(cache.get(1), 10);
     cache.put(3, 3); // evicts key 2
     assert.strictEqual(cache.get(2), -1);
     assert.strictEqual(cache.get(1), 10);
@@ -88,6 +87,21 @@ describe('LRU Cache', () => {
   it('case 4: get on a missing key returns -1', () => {
     const cache = new LRUCache(2);
     assert.strictEqual(cache.get(99), -1);
+  });
+
+  it('case 5: updating a key at capacity evicts nothing', () => {
+    const cache = new LRUCache(2);
+    cache.put(1, 1);
+    cache.put(2, 2);
+    cache.put(2, 20);
+    assert.strictEqual(cache.get(1), 1);
+    assert.strictEqual(cache.get(2), 20);
+  });
+
+  it('case 6: a stored 0 is not a missing key', () => {
+    const cache = new LRUCache(1);
+    cache.put(1, 0);
+    assert.strictEqual(cache.get(1), 0);
   });
 });`,
     cases: [],

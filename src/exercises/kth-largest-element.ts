@@ -39,6 +39,8 @@ export const findKthLargest: Exercise = {
       { input: [[2, 1], 2], expected: 1 },
       { input: [[-1, -2, -3], 2], expected: -2 },
       { input: [[5, 5, 5, 5], 3], expected: 5 },
+      // sort() without a comparator puts 10 before 9
+      { input: [[10, 9, 2], 1], expected: 10 },
     ],
   },
 };

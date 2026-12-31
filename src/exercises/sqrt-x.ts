@@ -26,7 +26,7 @@ export const sqrtX: Exercise = {
   hints: [
     'Binary search the answer in the range [0, x]',
     'Find the largest k such that k * k <= x',
-    'Use mid <= x / mid instead of mid * mid <= x to avoid overflow',
+    'When the bounds cross, the last mid that fit is the answer; check it with x = 0 and x = 1',
   ],
   tests: {
     cases: [

@@ -108,6 +108,13 @@ describe('Min Stack', () => {
     assert.strictEqual(stack.top(), 2);
     assert.strictEqual(stack.getMin(), 2);
   });
+
+  it('case 6: the minimum can be 0', () => {
+    const stack = new MinStack();
+    stack.push(0);
+    stack.push(5);
+    assert.strictEqual(stack.getMin(), 0);
+  });
 });`,
     cases: [],
   },

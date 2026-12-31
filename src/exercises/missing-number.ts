@@ -42,6 +42,8 @@ export const missingNumber: Exercise = {
       { input: [[9, 6, 4, 2, 3, 5, 7, 0, 1]], expected: 8 },
       { input: [[0]], expected: 1 },
       { input: [[1]], expected: 0 },
+      // sort() without a comparator puts 10 before 2
+      { input: [[10, 3, 0, 1, 8, 2, 9, 4, 6, 7, 11]], expected: 5 },
     ],
   },
 };

@@ -54,6 +54,34 @@ export const topNFrequentIps: Exercise = {
         sorted: true,
       },
       { input: [['1.1.1.1'], 1], expected: ['1.1.1.1'], sorted: true },
+      // 10 is more than 2, also when counts are compared as text
+      {
+        input: [
+          [
+            '1.1.1.1',
+            '1.1.1.1',
+            '1.1.1.1',
+            '1.1.1.1',
+            '1.1.1.1',
+            '1.1.1.1',
+            '1.1.1.1',
+            '1.1.1.1',
+            '1.1.1.1',
+            '1.1.1.1',
+            '2.2.2.2',
+            '2.2.2.2',
+          ],
+          1,
+        ],
+        expected: ['1.1.1.1'],
+        sorted: true,
+      },
+      // the most frequent one never appears twice in a row
+      {
+        input: [['1.1.1.1', '2.2.2.2', '1.1.1.1', '3.3.3.3', '3.3.3.3', '1.1.1.1'], 1],
+        expected: ['1.1.1.1'],
+        sorted: true,
+      },
     ],
   },
 };

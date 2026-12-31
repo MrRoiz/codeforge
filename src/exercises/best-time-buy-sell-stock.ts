@@ -36,6 +36,8 @@ export const bestTimeBuySellStock: Exercise = {
       { input: [[5, 4, 3, 2, 1]], expected: 0 },
       { input: [[2, 1, 2, 1, 0, 1, 2]], expected: 2 },
       { input: [[1]], expected: 0 },
+      // the best trade ends before the lowest price
+      { input: [[3, 8, 1, 4]], expected: 5 },
     ],
   },
 };

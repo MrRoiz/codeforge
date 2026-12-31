@@ -35,8 +35,8 @@ export const mostUsedRoutePerCourier: Exercise = {
   hints: [
     'Group deliveries by courier, counting each (origin, destination) pair',
     'Make the pair usable as a key: the tuple itself, a nested map, or a "origin->destination" string',
-    'For each courier keep the route with the highest count, replacing only on a strictly greater count so the first-encountered route wins ties',
-    'Return an object from courier to { route, count }',
+    'Count every delivery before choosing: picking the best route while counting gets some ties wrong',
+    'Then go through the routes in the order they first appeared, replacing the best only on a strictly greater count',
   ],
   tests: {
     cases: [
@@ -129,6 +129,29 @@ export const mostUsedRoutePerCourier: Exercise = {
           ],
         ],
         expected: { C: { route: ['C', 'D'], count: 3 } },
+      },
+      // SF->LA reaches 2 first, but NY->LA appears first in the input
+      {
+        input: [
+          [
+            { courier: 'A', origin: 'NY', destination: 'LA' },
+            { courier: 'A', origin: 'SF', destination: 'LA' },
+            { courier: 'A', origin: 'SF', destination: 'LA' },
+            { courier: 'A', origin: 'NY', destination: 'LA' },
+          ],
+        ],
+        expected: { A: { route: ['NY', 'LA'], count: 2 } },
+      },
+      // two routes that read the same once joined
+      {
+        input: [
+          [
+            { courier: 'A', origin: 'A', destination: 'BC' },
+            { courier: 'A', origin: 'AB', destination: 'C' },
+            { courier: 'A', origin: 'AB', destination: 'C' },
+          ],
+        ],
+        expected: { A: { route: ['AB', 'C'], count: 2 } },
       },
     ],
   },

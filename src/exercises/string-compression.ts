@@ -86,6 +86,8 @@ export const stringCompression: Exercise = {
         ],
         expected: ['x', '1', '0', 'y', '1', '2'],
       },
+      // the same letter in two separate groups
+      { input: [['a', 'a', 'b', 'a']], expected: ['a', '2', 'b', 'a'] },
     ],
   },
 };

@@ -140,6 +140,17 @@ export function isValidBST(root: TreeNode | null): boolean {
       },
       { input: [{ val: 2147483647, left: null, right: null }], expected: true },
       { input: [{ val: -2147483648, left: null, right: null }], expected: true },
+      // 5 is in the left subtree of 5, two levels down
+      {
+        input: [
+          {
+            val: 5,
+            left: { val: 3, left: null, right: { val: 5, left: null, right: null } },
+            right: null,
+          },
+        ],
+        expected: false,
+      },
     ],
   },
 };

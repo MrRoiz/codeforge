@@ -33,6 +33,8 @@ export const longestPalindromicSubstring: Exercise = {
       { input: ['abba'], expected: 'abba' },
       { input: ['abccba'], expected: 'abccba' },
       { input: ['forgeeksskeegfor'], expected: 'geeksskeeg' },
+      // "abacd" also appears in the reversed string, but is not a palindrome
+      { input: ['abacdfgdcaba'], expected: 'aba' },
     ],
   },
 };

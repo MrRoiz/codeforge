@@ -89,7 +89,11 @@ describe('Chainable Calculator', () => {
 
   it('case 7: dividing by zero throws', () => {
     const calc = calculator().add(1);
-    assert.throws(() => calc.divide(0));
+    assert.throws(() => calc.divide(0), Error);
+  });
+
+  it('case 8: division keeps the decimals', () => {
+    assert.strictEqual(calculator(7).divide(2).value(), 3.5);
   });
 });`,
     cases: [],
